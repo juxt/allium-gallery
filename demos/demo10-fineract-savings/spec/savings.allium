@@ -1,0 +1,63 @@
+-- allium: 4
+-- savings.allium
+--
+-- The running-balance ledger of a Fineract savings account, distilled from the real source
+-- (SavingsAccount.recalculateDailyBalances, line 880, and
+-- validateAccountBalanceDoesNotBecomeNegative, line ~1340). It states how a savings balance must
+-- behave: how each posting moves it, that the recorded running balance always reconciles to the
+-- opening balance plus everything posted so far, and that it never falls below its floor.
+--
+-- It is monitored against the running system's ledger, one row per committed, non-reversed
+-- transaction in posting order. Each invariant cites the line it was distilled from, so a passing
+-- monitor is evidence that the live system still behaves the way the code reads.
+--
+-- Scope is the running-balance ledger only. Interest accrual, charge splitting, holds and liens,
+-- reversal handling, currency, transaction ordering and backdating are out of scope and judged
+-- separately; the open questions at the foot record the known boundaries.
+
+component SavingsLedger
+  entity Posting                 -- one committed, non-reversed ledger transaction, in posting order
+
+  observable state posted(Posting) : Money            -- signed: + for a credit/deposit, - for a debit/withdrawal
+  observable state running_balance(Posting) : Money   -- the balance recorded against this posting
+  observable state cumulative_posted(Posting) : Money -- running total of posted, computed independently
+  observable state opening_balance(Posting) : Money   -- account opening balance, carried on every row
+  observable state floor(Posting) : Money             -- the minimum the balance may take at this row
+  observable state is_last(Posting) : bool            -- true for the final posting in the trace
+
+  -- Each posting moves the recorded balance by exactly the amount posted
+  -- (recalculateDailyBalances, lines 917-918).
+  invariant per_row_move means every p :: every next ::
+    follows(next, p) implies (running_balance(next) = running_balance(p) + posted(next))
+
+  -- The independent cumulative total advances by exactly posted at each step, so a corrupted
+  -- posted value cannot hide behind a matching corrupted balance.
+  invariant cumulative_rolls means every p :: every next ::
+    follows(next, p) implies (cumulative_posted(next) = cumulative_posted(p) + posted(next))
+
+  -- The headline: at every row the recorded balance equals opening plus everything posted so far.
+  invariant reconciles means every p ::
+    running_balance(p) = opening_balance(p) + cumulative_posted(p)
+
+  -- The balance never falls below its floor: the minimum required balance, or the negative
+  -- overdraft limit when an overdraft is authorised (violatesMinRequiredBalance, line 1393).
+  invariant within_floor means every p :: running_balance(p) >= floor(p)
+
+  -- Whole-ledger cross-check: the final recorded balance equals opening plus the sum of every
+  -- posting. The aggregate form of reconciles.
+  invariant total_reconciles means every p ::
+    is_last(p) implies (running_balance(p) = opening_balance(p) + (sum q :: posted(q)))
+
+  -- OPEN: the floor is emitted per row rather than derived here, because Fineract's real floor
+  -- absorbs on-hold and lien adjustments (applyOnHoldAdjustments, line 1397) and a force-withdrawal
+  -- escape hatch (isForceWithdrawalAllowed, line 1443). Should those adjustments be modelled here,
+  -- or is emitting the derived floor(p) per row the right boundary for the monitor?
+
+  -- OPEN: reversed and reversal transactions zero their balance fields (recalculateDailyBalances,
+  -- lines 895-896) and are excluded here. Should the trace exclude them entirely, or include them
+  -- as zero-move rows?
+
+  -- OPEN: opening_balance is carried on every row as a per-trace constant. In the backdated path the
+  -- recurrence restarts from the pivot-date running balance (line 1346), not the account opening.
+  -- For backdated traces, should opening_balance be the account opening or the pivot-date balance?
+end

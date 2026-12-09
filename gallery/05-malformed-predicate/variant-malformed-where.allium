@@ -1,0 +1,6 @@
+-- allium: 4
+-- VARIANT (malformed-where): a `where` refinement that trails off — the refinement does not parse.
+component Box
+  entity Booking
+  observable state price(Booking) : Number where price(b) >=
+end

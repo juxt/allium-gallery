@@ -1,0 +1,7 @@
+-- allium: 4
+component Account
+  observable state balance : Number
+  invariant no_overdraft means balance >= 0
+  action withdraw
+    ensures balance = old(balance) - 10
+end

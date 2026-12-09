@@ -1,0 +1,25 @@
+-- allium: 4
+-- The same spec as showcase.allium WITHOUT the cycle-closing `every_node_quorumed` invariant. Its QAG is
+-- Value -> Group -> Node, acyclic, so it is in EPR and the checker discharges split_decision normally.
+component Consensus
+  entity Node
+  entity Group
+  entity Value
+
+  observable state member(Node, Group) : bool
+  observable state vote(Node, Value) : bool
+  observable state decision(Value) : bool
+
+  axiom intersect means every q1 : Group :: every q2 : Group :: some n : Node :: member(n, q1) and member(n, q2)
+  given chosen_at(g : Group, v : Value) means every n : Node :: member(n, g) implies vote(n, v)
+
+  fault split_decision(v1 : Value, v2 : Value) means decision(v1) and decision(v2) and (not (v1 = v2))
+
+  invariant single_vote means every n : Node :: every v : Value :: every w : Value :: (vote(n, v) and vote(n, w)) implies v = w
+  invariant decision_backed means every v : Value :: decision(v) implies some g : Group :: chosen_at(g, v)
+
+  action cast_vote(n : Node, v : Value) requires not (some w : Value :: vote(n, w)) ensures vote(n, v)
+  action decide(v : Value, g : Group) requires chosen_at(g, v) ensures decision(v)
+
+  prevent split_decision by single_vote, decision_backed
+end

@@ -1,0 +1,260 @@
+-- allium: 3
+-- overdraft.allium
+
+-- Scope: The overdraft behaviour of a personal current account
+-- Includes: the arranged overdraft limit and balance floor, deposits and
+--   withdrawals, the monthly maintenance fee, monthly interest on a negative
+--   balance, monthly statements, direct debit setup and cancellation, and
+--   account closure.
+-- Excludes:
+--   - Authentication and customer identity (separate spec)
+--   - How the interest rate is set per customer or product (out of scope;
+--     this spec constrains when and on what base interest is charged, not
+--     the rate itself)
+--   - Payment rails, clearing and settlement of individual transactions
+--     (external; deposits and withdrawals enter as stimuli)
+--   - Direct debit collection and mandate exchange with originators
+--     (external; this spec covers only the customer setting up or cancelling
+--     a mandate on their account)
+-- Dependencies: none
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+-- The arranged overdraft limit, the maintenance fee and the fee/interest
+-- schedule. These are product-policy decisions and may be revised as a set.
+config {
+    overdraft_limit: Decimal = 500.00       -- the balance may not go below -overdraft_limit
+    maintenance_fee: Decimal = 25.00        -- charged monthly, whatever the balance
+    monthly_interest_rate: Decimal = 0.00   -- rate charged on a negative balance; set by product
+}
+
+------------------------------------------------------------
+-- Entities and Variants
+------------------------------------------------------------
+
+-- A current account with an arranged overdraft. The balance may sit anywhere
+-- between -overdraft_limit and any positive amount. The account is open until
+-- the customer closes it, which is only permitted at a zero-or-positive balance.
+entity Account {
+    balance: Decimal
+    status: open | closed
+
+    -- Direct debit mandates the customer has set up on this account. A mandate
+    -- may be added or removed at any time while the account is open.
+    mandates: DirectDebit with account = this
+    active_mandates: mandates where status = active
+
+    -- Statements issued to the customer, one per month.
+    statements: Statement with account = this
+
+    -- Available headroom to withdraw: the balance plus the arranged limit.
+    -- Zero when the account is at its floor.
+    available_to_withdraw: balance + config.overdraft_limit
+
+    -- The account is overdrawn whenever the balance is negative.
+    is_overdrawn: balance < 0
+
+    transitions status {
+        open -> closed
+        terminal: closed
+    }
+
+    -- The balance never falls below the arranged overdraft limit. This is the
+    -- hard floor the withdrawal guard protects.
+    invariant WithinOverdraftLimit {
+        balance >= -config.overdraft_limit
+    }
+
+    -- The account may only be closed at a zero-or-positive balance. A closed
+    -- account is therefore never in overdraft.
+    invariant ClosedAccountNotOverdrawn {
+        status = closed implies balance >= 0
+    }
+}
+
+-- A direct debit mandate on the account. The customer sets it up and may
+-- cancel it at any time; cancellation is a status change, not removal, so the
+-- mandate history is retained.
+entity DirectDebit {
+    account: Account
+    status: active | cancelled
+
+    transitions status {
+        active -> cancelled
+        terminal: cancelled
+    }
+}
+
+-- A monthly account statement. Records the closing balance at the point of
+-- issue so the customer has a fixed record for that month.
+entity Statement {
+    account: Account
+    closing_balance: Decimal
+    issued_at: Timestamp
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- Deposit funds. Always permitted while the account is open; raises the
+-- balance and can never breach the floor.
+rule Deposit {
+    when: Deposit(account, amount)
+    requires: account.status = open
+    requires: amount > 0
+    ensures: account.balance = account.balance + amount
+}
+
+-- Withdraw funds. Permitted while open and only so far as the arranged
+-- overdraft allows: the resulting balance must not fall below -overdraft_limit.
+-- A withdrawal that would breach the floor is rejected.
+rule Withdraw {
+    when: Withdraw(account, amount)
+    requires: account.status = open
+    requires: amount > 0
+    requires: account.balance - amount >= -config.overdraft_limit
+    ensures: account.balance = account.balance - amount
+}
+
+-- The monthly maintenance fee. Charged automatically on the first of each
+-- month whatever the balance is at the time. The fee is debited even when the
+-- account is already at or near its overdraft limit, so this charge can take
+-- the balance below -overdraft_limit. That collision with WithinOverdraftLimit
+-- is a genuine conflict in the stated requirements; see the first open question.
+rule ChargeMaintenanceFee {
+    when: MonthBegins(account)
+    requires: account.status = open
+    ensures: account.balance = account.balance - config.maintenance_fee
+}
+
+-- Monthly interest on a negative balance. Charged on the first of each month
+-- on the overdrawn amount only; a zero-or-positive balance is charged nothing.
+-- Interest, like the fee, can push the balance further below the floor.
+rule ChargeInterest {
+    when: MonthBegins(account)
+    requires: account.status = open
+    requires: account.balance < 0
+    let interest = (-account.balance) * config.monthly_interest_rate
+    ensures: account.balance = account.balance - interest
+}
+
+-- The monthly statement. Issued once a month, recording the balance at issue.
+rule IssueStatement {
+    when: MonthBegins(account)
+    requires: account.status = open
+    ensures: Statement.created(
+        account: account,
+        closing_balance: account.balance,
+        issued_at: now
+    )
+}
+
+-- Set up a direct debit. Permitted at any time while the account is open.
+rule SetUpDirectDebit {
+    when: SetUpDirectDebit(account)
+    requires: account.status = open
+    ensures: DirectDebit.created(account: account, status: active)
+}
+
+-- Cancel a direct debit. Permitted at any time; moves the mandate to cancelled.
+rule CancelDirectDebit {
+    when: CancelDirectDebit(mandate)
+    requires: mandate.status = active
+    ensures: mandate.status = cancelled
+}
+
+-- Close the account. Permitted only when the balance is zero or positive. An
+-- overdrawn account cannot be closed; the customer must first clear the debt.
+rule CloseAccount {
+    when: CloseAccount(account)
+    requires: account.status = open
+    requires: account.balance >= 0
+    ensures: account.status = closed
+}
+
+------------------------------------------------------------
+-- Invariants
+------------------------------------------------------------
+
+-- No open account is ever overdrawn beyond the arranged limit. Restates the
+-- entity-level WithinOverdraftLimit as a system-wide property. Note that
+-- ChargeMaintenanceFee and ChargeInterest can each drive the balance below
+-- this floor, so this invariant and those rules cannot both hold as stated.
+invariant NoAccountBeyondLimit {
+    for a in Accounts:
+        a.balance >= -config.overdraft_limit
+}
+
+-- A closed account holds no active direct debit mandates: closing the account
+-- ends the customer relationship, so no mandate should remain live against it.
+invariant ClosedAccountHasNoActiveMandates {
+    for a in Accounts:
+        a.status = closed implies a.active_mandates.count = 0
+}
+
+------------------------------------------------------------
+-- Actor Declarations
+------------------------------------------------------------
+
+-- The account holder, identified as the customer whose account is still open.
+actor Customer {
+    identified_by: Account where status = open
+}
+
+------------------------------------------------------------
+-- Surfaces
+------------------------------------------------------------
+
+-- What the customer sees and can do on an open account. The withdrawal guard,
+-- direct debit setup and cancellation, and the balance-conditional close all
+-- surface here.
+surface AccountOperations {
+    facing account: Customer
+
+    exposes:
+        account.balance
+        account.available_to_withdraw
+        account.is_overdrawn
+        account.active_mandates
+        account.statements
+
+    provides:
+        Deposit(account, amount)
+        Withdraw(account, amount)
+        SetUpDirectDebit(account)
+        CloseAccount(account) when account.balance >= 0
+
+    @guarantee CloseOnlyAtZeroOrPositiveBalance
+        -- The close operation is offered only when the balance is zero or
+        -- positive. An overdrawn account cannot be closed.
+}
+
+-- What the customer can do with a single active mandate.
+surface MandateManagement {
+    facing account: Customer
+
+    context mandate: DirectDebit where status = active and account = account
+
+    exposes:
+        mandate.status
+
+    provides:
+        CancelDirectDebit(mandate)
+}
+
+------------------------------------------------------------
+-- Open Questions
+------------------------------------------------------------
+
+open question "The maintenance fee is charged 'whatever the balance is at the time', and interest is charged on any negative balance. Both can drive the balance below -500, which the 'balance must never go below -500' rule forbids. These cannot all hold at once. Which gives: may the fee and interest breach the -500 floor (so the floor binds only customer-initiated withdrawals), or is the fee capped at the available headroom, or is it deferred/waived when there is no headroom? Engineering cannot build a consistent balance floor until this is resolved. Modelled here so the withdrawal guard protects the floor but the fee and interest rules do not, which surfaces the conflict rather than hiding it."
+
+open question "On which date and in what order do the first-of-month events run: is it maintenance fee, then interest, then statement, or some other order? Order changes the numbers. Interest is charged on the balance at the moment ChargeInterest fires; if the fee is applied first, interest is charged on the post-fee balance. The statement's closing_balance likewise depends on whether it is taken before or after the fee and interest. MonthBegins is modelled as a single monthly stimulus per account; the sequencing of the three rules that respond to it must be pinned down."
+
+open question "What is the basis and rate for monthly interest? This spec charges (-balance) * monthly_interest_rate on the balance at the instant of charging, with the rate left as config (default 0.00, a placeholder). Confirm whether interest accrues daily on the running overdrawn balance and is merely posted monthly, or is genuinely a single monthly charge on a point-in-time balance."
+
+open question "Should MonthBegins fire for the month in which the account is closed, and are fee, interest and statement still due for a closing account? Modelled so all three require status = open and therefore skip a closed account, but a part-month closure may still owe a fee or a final statement."
+
+open question "Direct debit collection is out of scope, but a collection against an active mandate is itself a withdrawal. Should a mandate collection that would breach the -500 floor be rejected like a manual withdrawal, or handled differently (e.g. bounced, or allowed to overdraw)? This determines whether the arranged limit binds automated debits the same way it binds the customer."

@@ -1,0 +1,19 @@
+-- allium: 4
+-- BUG version. An OTC action lets two members trade bilaterally, bypassing the CCP and creating direct
+-- member-to-member exposure — exactly what clearing exists to prevent. The checker finds it: trade_otc can
+-- reach direct_exposure. Fix: remove the bilateral path so every trade is novated through the CCP.
+-- Central clearing (novation). When a bilateral trade between two clearing members is novated to a central
+-- counterparty (CCP), the CCP interposes itself: each member faces the CCP, never the other member. Safety:
+-- no clearing member has direct exposure to another member — all exposure faces the CCP. Direct member-to-
+-- member exposure is exactly the risk clearing exists to remove.
+component Clearing
+  entity Member
+  given ccp : Member
+  observable state exposed(Member, Member) : bool
+  fault direct_exposure(a : Member, b : Member) means exposed(a, b) and (not (a = ccp)) and (not (b = ccp)) and (not (a = b))
+  invariant all_faces_ccp means every a : Member :: every b : Member :: exposed(a, b) implies (a = ccp or b = ccp)
+  init every a : Member :: every b : Member :: not exposed(a, b)
+  action clear(a : Member, b : Member) requires (not (a = ccp)) and (not (b = ccp)) ensures exposed(a, ccp) and exposed(ccp, b)
+  action trade_otc(a : Member, b : Member) ensures exposed(a, b)
+  prevent direct_exposure by all_faces_ccp
+end

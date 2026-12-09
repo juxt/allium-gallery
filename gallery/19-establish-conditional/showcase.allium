@@ -1,0 +1,13 @@
+-- allium: 4
+-- EXPRESSIVE FEATURE: `establish <goal> assuming <rely> except when <residual>` states a promise that is
+-- conditional. Here every booking settles, ASSUMING every customer is funded, EXCEPT WHEN some booking is
+-- unfunded (then the promise lapses, honestly, rather than silently failing).
+component Clearing
+  entity Booking
+  observable state settled(Booking) : bool
+  observable state funded(Booking) : bool
+  guarantee all_settled means every b : Booking :: settled(b)
+  establish all_settled
+    assuming every b : Booking :: funded(b)
+    except when some b : Booking :: not funded(b)
+end

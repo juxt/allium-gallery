@@ -1,0 +1,8 @@
+-- allium: 4
+-- BUG: two numeric rules that can never both hold — a balance at least 5 and at most 3.
+component Box
+  entity Account
+  observable state balance(Account) : Number
+  invariant floor means balance(a) >= 5
+  invariant ceiling means balance(a) <= 3
+end

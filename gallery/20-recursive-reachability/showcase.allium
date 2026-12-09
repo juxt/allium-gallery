@@ -1,0 +1,12 @@
+-- allium: 4
+-- EXPRESSIVE FEATURE: a recursive `means` defines a least-fixpoint relation. `reachable` is the transitive
+-- closure of direct connections between seats (e.g. an accessible route between two seats), written as
+-- rules with the `when`-clause form: one rule per way the relation can hold.
+component Auditorium
+  entity Seat
+  observable state adjacent(Seat, Seat) : bool
+  given reachable(a : Seat, b : Seat) means
+      when adjacent(a, b)
+      when some z : Seat :: adjacent(a, z) and reachable(z, b)
+  invariant closure means every a : Seat :: every b : Seat :: reachable(a, b) implies reachable(a, b)
+end

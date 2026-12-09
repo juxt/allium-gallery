@@ -1,0 +1,7 @@
+# demo22 trim relation, FIXED/correct run.
+# full:    repay in full, overpay 50, charge back the 50 -> the chargeback is absorbed by the overpaid
+#          credit, so the customer owes 0, same as the trimmed run.
+# trimmed: just repay in full                           -> customer owes 0
+# fee for the chargeback = 0, so 0 - 0 <= 0 holds.
+t=0 entity=full    id=1 owed=0 chargeback_fee=0 trimmed_of=2
+t=0 entity=trimmed id=2 owed=0 chargeback_fee=0

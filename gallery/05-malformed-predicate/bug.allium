@@ -1,0 +1,8 @@
+-- allium: 4
+-- BUG: the predicate trails off after `and` — it does not parse.
+component Box
+  entity Booking
+  observable state paid(Booking) : bool
+  observable state reserved(Booking) : bool
+  invariant ok means paid(b) and
+end

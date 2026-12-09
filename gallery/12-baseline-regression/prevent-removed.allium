@@ -1,0 +1,10 @@
+-- allium: 4
+-- BUG (vs prevent-baseline.allium): the `prevent oversold` obligation was dropped — nothing now proves the
+-- fault cannot occur.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  fault oversold(e : Event) means sold(e) > capacity(e)
+  action book(e : Event) requires sold(e) + 1 <= capacity(e) ensures sold(e) = old(sold(e)) + 1
+end

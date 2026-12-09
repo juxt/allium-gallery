@@ -1,0 +1,14 @@
+-- allium: 4
+-- A history recorded in the system's own terms: observed balance VALUES, no abstract version numbers. Because
+-- `credit` writes balance(a) = old(balance(a)) + amount, the spec knows balance is a COUNTER, so numeric value
+-- order IS version order — recovered soundly, with nothing supplied. `owner` is written outright, so it is a
+-- register (last-writer-wins).
+component Ledger
+  entity Account
+  observable state balance(Account) : Number
+  observable state owner(Account) : Account
+  action credit(a : Account, amount : Number)
+    ensures balance(a) = old(balance(a)) + amount
+  action reassign(a : Account, o : Account)
+    ensures owner(a) = o
+end

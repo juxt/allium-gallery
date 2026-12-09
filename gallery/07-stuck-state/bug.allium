@@ -1,0 +1,11 @@
+-- allium: 4
+-- A booking's lifecycle. BUG: `done` is reachable but nothing can happen from it, and it is not
+-- marked terminal — so the checker cannot tell a finished booking from a deadlock.
+component Box
+  entity Booking
+  observable state pc(Booking) : { active | done }
+  init means pc(b) = active
+  action finish(b : Booking)
+    requires pc(b) = active
+    ensures pc(b) = done
+end

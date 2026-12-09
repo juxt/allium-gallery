@@ -1,0 +1,30 @@
+-- allium: 4
+-- v2: add SECURITIES LENDING. When our book is short, borrow the security and deliver it, so the trade
+-- still settles. The engineer focused on covering the short and matching the leg — and did not connect
+-- borrowing to the venue's restricted-security obligation. `borrow_and_deliver` can settle a delivery of
+-- a RESTRICTED security (one we borrowed), which the venue forbids before release.
+use "csd_contract.allium" as csd
+component LendingConsumer satisfies (v : csd/SettlementVenue)
+  entity Instruction
+  observable state settles(Instruction) : bool
+  observable state matched(Instruction) : bool
+  observable state dvp_set(Instruction) : bool
+  observable state within_cutoff(Instruction) : bool
+  observable state restricted_delivery(Instruction) : bool
+  observable state short_book(Instruction) : bool
+  observable state partial_flag(Instruction) : bool
+  observable state valid_isin(Instruction) : bool
+  invariant matched        means settles(i) implies matched(i)
+  invariant dvp_set        means settles(i) implies dvp_set(i)
+  invariant within_cutoff  means settles(i) implies within_cutoff(i)
+  invariant valid_isin     means settles(i) implies valid_isin(i)
+  invariant not_restricted means settles(i) implies (not restricted_delivery(i))
+  invariant partial_ready  means (settles(i) and short_book(i)) implies partial_flag(i)
+  action submit(i : Instruction)
+    ensures settles(i) and matched(i) and dvp_set(i) and within_cutoff(i)
+        and valid_isin(i) and (not restricted_delivery(i))
+        and (short_book(i) implies partial_flag(i))
+  -- NEW feature: borrow to cover a short, then deliver. Note: NO not-restricted guard.
+  action borrow_and_deliver(i : Instruction)
+    ensures settles(i) and matched(i) and dvp_set(i) and within_cutoff(i) and valid_isin(i)
+end

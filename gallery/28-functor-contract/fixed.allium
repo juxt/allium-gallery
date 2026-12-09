@@ -1,0 +1,28 @@
+-- allium: 4
+-- Consensus agreement as a FUNCTOR over a reusable contract. The quorum system is factored out into a
+-- `contract Quorum` — its node/group sorts, the `member` relation, and the intersection axiom — and the
+-- `Consensus` component is parameterised by it (`(Q : Quorum)`), referring to the imported names as
+-- `Q/Node`, `Q/member`, `Q/intersect`. The checker pulls the contract's sorts, relation, and axiom into the
+-- discharge across the module boundary: it asserts `Q/intersect` alongside the component's own invariants
+-- and proves split_decision unreachable. This is the same proof as 25-consensus-agreement, but with the
+-- quorum theory supplied by a separate, reusable contract rather than inlined.
+contract Quorum
+  entity Node
+  entity Group
+  given member(Node, Group)
+  axiom intersect means every q1 : Group :: every q2 : Group :: some n : Node :: member(n, q1) and member(n, q2)
+end
+
+component Consensus (Q : Quorum)
+  entity Value
+  observable state vote(Q/Node, Value) : bool
+  observable state decision(Value) : bool
+  given chosen_at(g : Q/Group, v : Value) means every n : Q/Node :: Q/member(n, g) implies vote(n, v)
+  fault split_decision(v1 : Value, v2 : Value) means decision(v1) and decision(v2) and (not (v1 = v2))
+  invariant single_vote means every n : Q/Node :: every v : Value :: every w : Value :: (vote(n, v) and vote(n, w)) implies v = w
+  invariant decision_backed means every v : Value :: decision(v) implies some g : Q/Group :: chosen_at(g, v)
+  init (every n : Q/Node :: every v : Value :: not vote(n, v)) and (every v : Value :: not decision(v))
+  action cast_vote(n : Q/Node, v : Value) requires not (some w : Value :: vote(n, w)) ensures vote(n, v)
+  action decide(v : Value, g : Q/Group) requires chosen_at(g, v) ensures decision(v)
+  prevent split_decision by single_vote, decision_backed, Q/intersect
+end

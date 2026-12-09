@@ -1,0 +1,15 @@
+-- allium: 4
+-- EXPRESSIVE FEATURE: `prevent <fault> by <invariant>` names the invariant that rules the fault out —
+-- the discharge citation. The checker proves the fault unreachable AND records why (which invariant you
+-- are leaning on), so the argument is explicit rather than implicit.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  invariant within_capacity means sold(e) <= capacity(e)
+  fault oversold(e : Event) means sold(e) > capacity(e)
+  action book(e : Event)
+    requires sold(e) + 1 <= capacity(e)
+    ensures sold(e) = old(sold(e)) + 1
+  prevent oversold by within_capacity
+end

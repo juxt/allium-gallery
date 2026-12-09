@@ -1,0 +1,13 @@
+-- allium: 4
+-- BUG: an objective (a liveness promise — the system WILL reach a goal) must come with a bound; without
+-- `within` there is no promise of WHEN, so it cannot be a design-time obligation.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  invariant within_capacity means sold(e) <= capacity(e)
+  action book(e : Event)
+    requires sold(e) + 1 <= capacity(e)
+    ensures sold(e) = old(sold(e)) + 1
+  objective sell_out means sold(e) = capacity(e)
+end

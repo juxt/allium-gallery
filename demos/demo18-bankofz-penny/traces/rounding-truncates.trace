@@ -1,0 +1,11 @@
+# rounding-truncates: the mainframe behaviour (double-then-truncate toward zero).
+# entered = what the customer typed; stored = what we persist.
+# On penny-divergence inputs the stored value is a cent LESS than entered,
+# which violates rounds_in_customers_favour. The exact inputs (0.25, 1.00)
+# do not diverge and hold on their own.
+period=0 entered=0.25 stored=0.25
+period=1 entered=0.29 stored=0.28
+period=2 entered=0.57 stored=0.56
+period=3 entered=1.00 stored=1.00
+period=4 entered=1.15 stored=1.14
+period=5 entered=19.99 stored=19.98

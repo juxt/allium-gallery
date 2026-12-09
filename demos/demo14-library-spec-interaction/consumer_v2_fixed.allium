@@ -1,0 +1,30 @@
+-- allium: 4
+-- v2, fully corrected. The borrow-and-deliver path now carries EVERY obligation the checker demanded:
+-- first `not_restricted` (do not deliver a borrowed restricted security), then `partial_ready` (a short
+-- that borrows must still flag partial). Once all six hold on the new action, the consumer SATISFIES.
+use "csd_contract.allium" as csd
+component LendingConsumerFixed satisfies (v : csd/SettlementVenue)
+  entity Instruction
+  observable state settles(Instruction) : bool
+  observable state matched(Instruction) : bool
+  observable state dvp_set(Instruction) : bool
+  observable state within_cutoff(Instruction) : bool
+  observable state restricted_delivery(Instruction) : bool
+  observable state short_book(Instruction) : bool
+  observable state partial_flag(Instruction) : bool
+  observable state valid_isin(Instruction) : bool
+  invariant matched        means settles(i) implies matched(i)
+  invariant dvp_set        means settles(i) implies dvp_set(i)
+  invariant within_cutoff  means settles(i) implies within_cutoff(i)
+  invariant valid_isin     means settles(i) implies valid_isin(i)
+  invariant not_restricted means settles(i) implies (not restricted_delivery(i))
+  invariant partial_ready  means (settles(i) and short_book(i)) implies partial_flag(i)
+  action submit(i : Instruction)
+    ensures settles(i) and matched(i) and dvp_set(i) and within_cutoff(i)
+        and valid_isin(i) and (not restricted_delivery(i))
+        and (short_book(i) implies partial_flag(i))
+  action borrow_and_deliver(i : Instruction)
+    ensures settles(i) and matched(i) and dvp_set(i) and within_cutoff(i)
+        and valid_isin(i) and (not restricted_delivery(i))
+        and (short_book(i) implies partial_flag(i))
+end

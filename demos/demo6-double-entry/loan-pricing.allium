@@ -1,0 +1,171 @@
+-- allium: 3
+-- loan-pricing.allium
+
+-- Scope: Pricing rules for a new personal loan product
+-- Includes: APR composition from five rate components, component floors,
+--   the advertised APR ceiling, quote precision, fixed-rate term,
+--   early repayment term
+-- Excludes:
+--   - Affordability and credit assessment (separate spec)
+--   - How individual component values are calculated per applicant (out of scope;
+--     this spec constrains their permitted ranges and their composition only)
+--   - Loan servicing, disbursement and repayment scheduling (separate specs)
+-- Dependencies: none
+
+------------------------------------------------------------
+-- Value Types
+------------------------------------------------------------
+
+-- The five components that sum to the customer APR. Each is a percentage
+-- rate expressed as a Decimal (e.g. 3.00 means 3%).
+value RateComponents {
+    base_funding_rate: Decimal    -- Treasury: cost of funding the loan
+    risk_premium: Decimal         -- Risk: expected-loss cover
+    operations_charge: Decimal    -- Operations: cost to originate and run
+    capital_charge: Decimal       -- Finance: return on capital held
+    servicing_margin: Decimal     -- Business: product profitability
+
+    -- The customer APR is the sum of the five components.
+    apr: base_funding_rate + risk_premium + operations_charge
+        + capital_charge + servicing_margin
+}
+
+------------------------------------------------------------
+-- Config
+------------------------------------------------------------
+
+-- Floors are the minimum each stakeholder requires. The cap is the
+-- maximum advertised APR permitted by regulatory and competitive limits.
+-- These are pricing-policy decisions and may be revised as a set.
+config {
+    min_base_funding_rate: Decimal = 3.00       -- Treasury floor
+    min_risk_premium: Decimal = 2.00            -- Risk floor
+    min_operations_charge: Decimal = 2.00       -- Operations floor
+    min_capital_charge: Decimal = 2.00          -- Finance capital-target floor
+    min_servicing_margin: Decimal = 2.00        -- Business viability floor
+    max_apr: Decimal = 10.00                    -- Advertised APR ceiling
+    apr_decimal_places: Integer = 2             -- Quote precision
+}
+
+------------------------------------------------------------
+-- Entities and Variants
+------------------------------------------------------------
+
+-- A priced offer for the personal loan product. Once quoted, its rate is
+-- fixed for the life of the loan and early repayment is always permitted.
+entity LoanQuote {
+    components: RateComponents
+
+    -- The customer APR, quoted to config.apr_decimal_places decimal places.
+    -- round_to is a black box: it rounds a Decimal to the given number of
+    -- decimal places using the product's rounding convention.
+    quoted_apr: round_to(components.apr, config.apr_decimal_places)
+
+    -- The rate is fixed for the life of the loan: this quoted APR never
+    -- changes once the quote exists. Asserted by RateFixedForLife.
+    -- Early repayment is allowed at any time without penalty: no
+    -- prepayment charge is ever levied. Asserted by NoEarlyRepaymentPenalty.
+
+    invariant BaseFundingRateFloor {
+        components.base_funding_rate >= config.min_base_funding_rate
+    }
+
+    invariant RiskPremiumFloor {
+        components.risk_premium >= config.min_risk_premium
+    }
+
+    invariant OperationsChargeFloor {
+        components.operations_charge >= config.min_operations_charge
+    }
+
+    invariant CapitalChargeFloor {
+        components.capital_charge >= config.min_capital_charge
+    }
+
+    invariant ServicingMarginFloor {
+        components.servicing_margin >= config.min_servicing_margin
+    }
+
+    -- The advertised APR must not exceed the cap.
+    invariant AprWithinCap {
+        quoted_apr <= config.max_apr
+    }
+}
+
+------------------------------------------------------------
+-- Rules
+------------------------------------------------------------
+
+-- A quote can only come into existence with a valid, priced set of
+-- components. The requires clauses reject any quote that breaches a
+-- component floor or the APR cap before it is created.
+rule QuoteLoan {
+    when: QuoteLoan(components)
+
+    requires: components.base_funding_rate >= config.min_base_funding_rate
+    requires: components.risk_premium >= config.min_risk_premium
+    requires: components.operations_charge >= config.min_operations_charge
+    requires: components.capital_charge >= config.min_capital_charge
+    requires: components.servicing_margin >= config.min_servicing_margin
+    requires: round_to(components.apr, config.apr_decimal_places) <= config.max_apr
+
+    ensures: LoanQuote.created(components: components)
+
+    @guidance
+        -- The five floors together sum to 11.00, which exceeds the 10.00
+        -- cap. No component assignment can satisfy every floor and stay
+        -- within the cap at the same time, so QuoteLoan can never fire as
+        -- specified. This is a genuine conflict in the stated requirements,
+        -- not a modelling artefact. See the open question below: the floors
+        -- and the cap cannot all hold, so at least one must move before any
+        -- quote can be priced.
+}
+
+------------------------------------------------------------
+-- Invariants
+------------------------------------------------------------
+
+-- APR composition holds for every quote: the customer APR is exactly the
+-- sum of the five components. Stated on RateComponents.apr and restated
+-- here as a system-wide property for emphasis.
+invariant AprIsSumOfComponents {
+    for q in LoanQuotes:
+        q.components.apr = q.components.base_funding_rate
+            + q.components.risk_premium
+            + q.components.operations_charge
+            + q.components.capital_charge
+            + q.components.servicing_margin
+}
+
+-- No advertised quote ever exceeds the cap.
+invariant AllQuotesWithinCap {
+    for q in LoanQuotes:
+        q.quoted_apr <= config.max_apr
+}
+
+-- The rate is fixed for the life of the loan. Expressed as the absence of
+-- any repricing operation: no rule changes a LoanQuote's components or
+-- quoted_apr after creation, so the quoted rate is immutable. There is no
+-- transition or state change that alters an existing quote's rate.
+-- (This is a structural property of the rule set rather than a single
+-- point-in-time predicate; see RateFixedForLife guarantee below.)
+
+------------------------------------------------------------
+-- Deferred Specifications
+------------------------------------------------------------
+
+-- round_to is treated as a black box here (rounding a Decimal to N places).
+-- If the product's rounding convention (half-up, half-even, direction at
+-- the cap boundary) becomes load-bearing, promote it to a deferred spec.
+
+------------------------------------------------------------
+-- Open Questions
+------------------------------------------------------------
+
+open question "Component floors sum to 11% but the advertised APR is capped at 10%. These cannot all hold simultaneously, so no quote can be priced. Which constraint gives: is a floor lower, is the cap higher, or do floors apply to a pre-cap build-up that the cap then overrides? Engineering cannot build a satisfiable pricing rule until this is resolved."
+
+open question "Does rounding quoted_apr to 2 places happen before or after the cap check? A raw APR of 10.004 rounds to 10.00 (within cap); 10.005 rounds to 10.01 (breach). The requires clause and AprWithinCap both check the rounded value; confirm this is intended."
+
+open question "Are the five component floors and the 10% cap fixed product policy, or per-deployment / per-segment configurable? Modelled as config so they can be tuned, but the requirements read as hard policy."
+
+open question "Early repayment without penalty is stated as a product term. Is any behaviour required of this spec (e.g. asserting no prepayment-fee entity is ever created against a quote), or is it a downstream servicing concern to be specified separately?"

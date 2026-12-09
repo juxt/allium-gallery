@@ -1,0 +1,4 @@
+{"init":{"house_exposure":"0"},"txns":[
+  {"id":"T1","ops":[{"do":{"action":"trade","args":{"m":"M1","notional":"100"}}}]},
+  {"id":"T2","ops":[{"do":{"action":"trade","args":{"m":"M2","notional":"100"}}},{"read":{"key":"house_exposure","value":"100"}}]}
+]}

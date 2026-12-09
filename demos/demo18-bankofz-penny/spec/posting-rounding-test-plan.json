@@ -1,0 +1,75 @@
+{
+  "language_version": 4,
+  "obligations": [
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p :: ...",
+      "obligation": "`rounds_in_customers_favour` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "Posting.rounds_in_customers_favour"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where stored(p) == entered(p)",
+      "expect": "holds",
+      "falsified_by": "the boundary value (stored(p) == entered(p)) is rejected",
+      "from": "rounds_in_customers_favour: stored(p) >= entered(p)  [inequality]",
+      "obligation": "`rounds_in_customers_favour` holds with stored(p) exactly on the limit entered(p)",
+      "oracle": "stored(p) >= entered(p)",
+      "subject": "Posting.rounds_in_customers_favour"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where stored(p) is one minor unit above entered(p)",
+      "expect": "holds",
+      "falsified_by": "an in-range stored(p) is rejected",
+      "from": "rounds_in_customers_favour: stored(p) >= entered(p)  [inequality]",
+      "obligation": "`rounds_in_customers_favour` holds with stored(p) one minor unit above entered(p)",
+      "oracle": "stored(p) >= entered(p)",
+      "subject": "Posting.rounds_in_customers_favour"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where stored(p) is one minor unit below entered(p), reached by a legal action",
+      "expect": "violated",
+      "falsified_by": "an out-of-range stored(p) (one minor unit below entered(p)) is accepted",
+      "from": "rounds_in_customers_favour: stored(p) >= entered(p)  [inequality]",
+      "obligation": "`rounds_in_customers_favour` is violated with stored(p) one minor unit below entered(p)",
+      "oracle": "stored(p) >= entered(p)",
+      "subject": "Posting.rounds_in_customers_favour"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where stored(p) - entered(p) == 1/100",
+      "expect": "holds",
+      "falsified_by": "the boundary value (stored(p) - entered(p) == 1/100) is rejected",
+      "from": "rounds_in_customers_favour: stored(p) - entered(p) < 1/100  [inequality]",
+      "obligation": "`rounds_in_customers_favour` holds with stored(p) - entered(p) exactly on the limit 1/100",
+      "oracle": "stored(p) - entered(p) < 1/100",
+      "subject": "Posting.rounds_in_customers_favour"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where stored(p) - entered(p) is one minor unit below 1/100",
+      "expect": "holds",
+      "falsified_by": "an in-range stored(p) - entered(p) is rejected",
+      "from": "rounds_in_customers_favour: stored(p) - entered(p) < 1/100  [inequality]",
+      "obligation": "`rounds_in_customers_favour` holds with stored(p) - entered(p) one minor unit below 1/100",
+      "oracle": "stored(p) - entered(p) < 1/100",
+      "subject": "Posting.rounds_in_customers_favour"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where stored(p) - entered(p) is one minor unit above 1/100, reached by a legal action",
+      "expect": "violated",
+      "falsified_by": "an out-of-range stored(p) - entered(p) (one minor unit above 1/100) is accepted",
+      "from": "rounds_in_customers_favour: stored(p) - entered(p) < 1/100  [inequality]",
+      "obligation": "`rounds_in_customers_favour` is violated with stored(p) - entered(p) one minor unit above 1/100",
+      "oracle": "stored(p) - entered(p) < 1/100",
+      "subject": "Posting.rounds_in_customers_favour"
+    }
+  ]
+}

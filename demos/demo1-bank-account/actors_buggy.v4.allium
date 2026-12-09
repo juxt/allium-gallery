@@ -1,0 +1,36 @@
+-- allium: 4
+-- A faithful rendering of Hillel Wayne's Bank.tla: many withdrawals racing against one shared account,
+-- with each withdrawal split into two steps just like the PlusCal labels `Check` and `Withdraw`.
+--
+-- The lifecycle lives on the WITHDRAWAL, not on the actor. A withdrawal is the thing that happens once,
+-- check then subtract then done; an actor is free to make as many withdrawals (against as many accounts)
+-- as it likes, each one its own `Withdrawal` entity. Bank.tla conflates the two, its `process actor`
+-- carries the `pc`, which is why its actors are single-shot; separating them is the more honest model.
+--
+-- `pc(Withdrawal)` maps straight onto the PlusCal `pc`:
+--   fresh   -- at the `Check` label, nothing done yet
+--   checked -- passed the check, at the `Withdraw` label, the subtraction is pending
+--   done    -- finished (the `Terminating` state)
+--
+-- The bug is exactly TLA+'s: `withdraw` trusts the earlier `check`, but between the two steps another
+-- withdrawal can settle and drop the balance, leaving this one's check stale. Allium does not explore
+-- interleavings; by modelling check and withdraw as two steps it sees the hazard directly, from a
+-- `checked` withdrawal whose account has since fallen below its amount, `withdraw` drives the balance negative.
+component Bank
+  entity Account
+  entity Withdrawal
+
+  observable state balance(Account) : Number
+  observable state amount(Withdrawal) : Number
+  observable state pc(Withdrawal) : { initial fresh | checked | terminal done }
+
+  invariant no_overdraft means balance(acc) >= 0
+
+  action check(w : Withdrawal, acc : Account)
+    requires pc(w) = fresh and amount(w) <= balance(acc)
+    ensures pc(w) = checked
+
+  action withdraw(w : Withdrawal, acc : Account)
+    requires pc(w) = checked
+    ensures pc(w) = done and balance(acc) = old(balance(acc)) - amount(w)
+end

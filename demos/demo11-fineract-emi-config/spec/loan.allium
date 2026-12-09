@@ -1,0 +1,33 @@
+-- allium: 4
+-- Distilled from Apache Fineract ProgressiveEMICalculator (progressive-loan EMI schedule).
+-- Under the CONTRACTED 30/360 day-count convention, each period's interest is the opening balance
+-- times the monthly rate (annual_rate / 1200, i.e. rate x 30/360). The instalment splits into
+-- interest and principal. This spec pins the interest to the contract, so if the deployment's
+-- day-count convention drifts (e.g. to actual/365) the recorded interest no longer matches and the
+-- monitor flags it, even though the schedule remains internally self-consistent.
+component LoanSchedule
+  entity Period
+  observable state emi(Period) : Money
+  observable state interest(Period) : Money
+  observable state principal(Period) : Money
+  observable state outstanding_start(Period) : Money
+  observable state annual_rate(Period) : Rate          -- contracted nominal annual rate, percent
+  observable state is_last(Period) : bool
+
+  -- CONTRACT INTEREST (the value the day-count config silently changes). Under 30/360 the per-period
+  -- interest is opening balance x annual_rate / 1200. Fineract accrues daily and rounds to the cent
+  -- (HALF_EVEN), so the recorded figure sits within a penny of that idealised monthly formula; the band
+  -- admits that rounding while a day-count drift (~1.5% of interest) lands far outside it. The final
+  -- period clears the balance and absorbs rounding, so it is exempted.
+  -- (rateFactorByRepaymentPeriod: rate x daysInMonth / daysInYear; 30/360 -> rate/12.)
+  invariant interest_matches_contract means every p ::
+    not is_last(p) implies (
+      (interest(p) - outstanding_start(p) * annual_rate(p) / 1200 <= 0.01)
+      and (outstanding_start(p) * annual_rate(p) / 1200 - interest(p) <= 0.01)
+    )
+
+  -- STRUCTURAL invariants (hold under ANY day-count; the schedule stays internally consistent).
+  invariant principal_split means every p :: principal(p) = emi(p) - interest(p)
+  invariant interest_nonneg means every p :: interest(p) >= 0
+  invariant interest_le_emi means every p :: interest(p) <= emi(p)
+end

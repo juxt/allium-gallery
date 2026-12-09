@@ -1,0 +1,23 @@
+-- allium: 4
+-- FIXED version. `spend` now checks the SHARED cap across both sub-accounts, so it reads its sibling's
+-- balance as well as its own. The one-line change — adding `+ spent(sibling(a))` to the guard — ENLARGES the
+-- action's frame: its read-set goes from {spent(a)} to {spent(a), spent(sibling(a))}. That cross-account read
+-- is exactly what makes two spends on sibling accounts a genuine conflict (each writes what the other reads),
+-- so they are correctly NOT independent — while spends on unrelated accounts still are.
+--
+-- Two sub-accounts sit under one parent and share a spending cap. Each `spend` keeps the PARENT within cap.
+component Ledger
+  entity Account
+
+  observable state spent(Account) : Number
+  given sibling(Account) : Account            -- the paired sub-account under the same parent
+
+  -- the two sub-accounts under one parent may not jointly spend more than the cap
+  invariant within_cap means every a : Account :: spent(a) + spent(sibling(a)) <= 100
+
+  init every a : Account :: spent(a) = 0
+
+  action spend(a : Account, amt : Number)
+    requires amt > 0 and spent(a) + amt + spent(sibling(a)) <= 100
+    ensures  spent(a) = old(spent(a)) + amt
+end

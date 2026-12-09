@@ -1,0 +1,12 @@
+-- allium: 4
+-- A fault names a bad region; `prevent` asks the checker to prove it unreachable.
+-- BUG: `book` is unguarded, so the oversold region IS reachable — prevent fails.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  fault oversold(e : Event) means sold(e) > capacity(e)
+  action book(e : Event)
+    ensures sold(e) = old(sold(e)) + 1
+  prevent oversold
+end

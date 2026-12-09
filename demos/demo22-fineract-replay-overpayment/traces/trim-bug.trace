@@ -1,0 +1,6 @@
+# demo22 trim relation, BUG witness.
+# full:    repay in full, overpay 50, charge back the 50 -> customer owes 50 (replay minted principal)
+# trimmed: just repay in full                           -> customer owes 0
+# fee for the chargeback = 0, so 50 - 0 <= 0 is false -> the property must fire.
+t=0 entity=full    id=1 owed=50 chargeback_fee=0 trimmed_of=2
+t=0 entity=trimmed id=2 owed=0  chargeback_fee=0

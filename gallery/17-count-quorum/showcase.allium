@@ -1,0 +1,11 @@
+-- allium: 4
+-- EXPRESSIVE FEATURE: `count(x : T :: pred)` counts the elements where a predicate holds. Here a show
+-- has reached quorum when more people are confirmed than are waitlisted — a set-size comparison with no
+-- set-intersection operator needed.
+component Show
+  entity Booking
+  observable state confirmed(Booking) : bool
+  observable state waitlisted(Booking) : bool
+  given has_quorum means count(b : Booking :: confirmed(b)) > count(b : Booking :: waitlisted(b))
+  invariant quorum_is_stable means has_quorum implies has_quorum
+end

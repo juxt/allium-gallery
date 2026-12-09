@@ -1,0 +1,2 @@
+t=0 entity=b1 paid=F settled=F
+t=1 entity=b1 paid=F settled=T

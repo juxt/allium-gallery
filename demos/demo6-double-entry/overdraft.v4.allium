@@ -1,0 +1,128 @@
+-- allium: 4
+-- Current account with an authorised overdraft. Captures the balance limit, the monthly
+-- maintenance fee, monthly interest on a negative balance, monthly statements, direct-debit
+-- setup and cancellation, and account closure.
+--
+-- UNITS: all amounts are Money in pounds. A negative balance means the account is overdrawn.
+-- The overdraft limit is 500 pounds, so the balance must never fall below -500.
+component CurrentAccount
+  entity Account
+  entity DirectDebit          -- a standing instruction to pay a third party from the account
+  entity Statement            -- a monthly statement issued to the customer
+
+  -- State: the account.
+  observable state balance(Account) : Money          -- current cleared balance, pounds; negative = overdrawn
+  observable state is_open(Account) : bool           -- the account is open and operable
+  observable state is_closed(Account) : bool         -- the account has been closed
+
+  -- State: direct debits belonging to an account.
+  observable state dd_account(DirectDebit) : Account -- the account this direct debit draws on
+  observable state dd_active(DirectDebit) : bool     -- the instruction is live (set up, not cancelled)
+
+  -- State: statements issued for an account.
+  observable state stmt_account(Statement) : Account -- the account this statement covers
+  observable state stmt_balance(Statement) : Money   -- the balance reported on the statement
+
+  -- CONSTANT: the authorised overdraft limit. The balance must never go below -500.
+  -- The maintenance fee is 25 pounds, charged on the first of each month.
+
+  -- INVARIANT: the balance never falls below the overdraft limit of -500 pounds. This holds
+  -- for every account at all times, whatever caused the balance to change.
+  invariant within_overdraft_limit means every a :: balance(a) >= -500
+
+  -- INVARIANT: an account is never both open and closed at once.
+  invariant not_open_and_closed means every a :: is_open(a) = true implies is_closed(a) = false
+
+  -- INVARIANT: a closed account is not open.
+  invariant closed_not_open means every a :: is_closed(a) = true implies is_open(a) = false
+
+  -- INVARIANT: closure is only possible from a zero or positive balance. A closed account
+  -- therefore never carries a debt: its balance is zero or positive.
+  invariant closed_not_overdrawn means every a :: is_closed(a) = true implies balance(a) >= 0
+
+  -- OPERATION: withdraw or make a payment out of the account. Permitted on an open account,
+  -- and only if it does not breach the overdraft limit. This is the guard that keeps the
+  -- balance at or above -500. A withdrawal draws down the balance by amount.
+  action withdraw(a : Account, amount : Money)
+    requires is_open(a) = true
+         and amount > 0
+         and balance(a) - amount >= -500
+    ensures balance(a) = old(balance(a)) - amount
+
+  -- OPERATION: pay money into the account. Permitted on an open account. Increases the balance.
+  action deposit(a : Account, amount : Money)
+    requires is_open(a) = true and amount > 0
+    ensures balance(a) = old(balance(a)) + amount
+
+  -- OPERATION: charge the monthly account maintenance fee. Applied on the first of each month,
+  -- automatically, whatever the balance is at the time. The 25 pound fee is deducted regardless
+  -- of balance, so this operation may take the account further into (or into) overdraft. It is
+  -- deliberately NOT guarded by the overdraft limit: the requirement says the fee is charged
+  -- whatever the balance is. This means the fee can drive the balance below -500, which the
+  -- within_overdraft_limit invariant forbids. The tension is real and is called out in the
+  -- open questions: the requirements do not say what happens when the fee would breach the limit.
+  action charge_maintenance_fee(a : Account)
+    requires is_open(a) = true
+    ensures balance(a) = old(balance(a)) - 25
+
+  -- OPERATION: charge monthly interest on a negative balance. Applied monthly. Interest is only
+  -- charged when the balance is negative; interest_amount is the interest due for the month on
+  -- that negative balance (rate and day-count are a servicing detail, left as an input here).
+  -- A positive or zero balance attracts no interest. Like the fee, interest deepens overdraft
+  -- and is not guarded by the limit, so it too can carry the balance below -500 (see open
+  -- questions).
+  action charge_interest(a : Account, interest_amount : Money)
+    requires is_open(a) = true
+         and balance(a) < 0
+         and interest_amount >= 0
+    ensures balance(a) = old(balance(a)) - interest_amount
+
+  -- OPERATION: issue the monthly statement. Produced each month for an open account. The
+  -- statement records the account's balance at the time of issue.
+  action issue_statement(a : Account, s : Statement)
+    requires is_open(a) = true
+    ensures stmt_account(s) = a
+        and stmt_balance(s) = balance(a)
+
+  -- OPERATION: set up a direct debit. Permitted at any time on an open account. Creates a live
+  -- instruction against the account.
+  action setup_direct_debit(a : Account, d : DirectDebit)
+    requires is_open(a) = true
+    ensures dd_account(d) = a
+        and dd_active(d) = true
+
+  -- OPERATION: cancel a direct debit. Permitted at any time while the instruction is live. The
+  -- instruction becomes inactive.
+  action cancel_direct_debit(d : DirectDebit)
+    requires dd_active(d) = true
+    ensures dd_active(d) = false
+
+  -- OPERATION: close the account. Permitted only when the balance is zero or positive, and only
+  -- on an open account. After closure the account is no longer open and no longer operable; the
+  -- balance is unchanged (it was already zero or positive, satisfying closed_not_overdrawn).
+  action close(a : Account)
+    requires is_open(a) = true and balance(a) >= 0
+    ensures is_open(a) = false
+        and is_closed(a) = true
+        and balance(a) = old(balance(a))
+
+  -- OPEN QUESTION: the maintenance fee and the monthly interest are charged whatever the balance
+  -- is, but the balance must never go below -500. When the balance is at or near -500, charging
+  -- the 25 pound fee (or any interest) would breach the limit. The requirements state both as
+  -- hard rules and do not say which gives. This is a genuine contradiction, not a modelling
+  -- artefact: charge_maintenance_fee and charge_interest are deliberately left unguarded by the
+  -- limit so the conflict is visible rather than hidden. Engineering must take it back to the
+  -- stakeholders. Options include: allow the balance to exceed -500 for fees/interest (the limit
+  -- binds customer-initiated debits only); refuse or defer the fee when it would breach the limit;
+  -- or cap the fee at the remaining headroom.
+  open question "The maintenance fee and interest are charged whatever the balance is, yet the balance must never go below -500. At or near the limit these conflict. Which rule gives: does the -500 floor bind only customer withdrawals, or are fees and interest also floored (refused, deferred or capped)?"
+
+  -- OPEN QUESTION: charging happens 'on the first of each month' and 'monthly'. The trigger and
+  -- schedule (calendar date, whether fee and interest post together, order between them, and how
+  -- the statement period aligns) are not specified here.
+  open question "On what schedule and in what order do the maintenance fee, the monthly interest and the monthly statement occur, and how is the interest amount for a month computed from the negative balance over that month?"
+
+  -- OPEN QUESTION: whether an account's active direct debits must be settled or cancelled before
+  -- closure is not stated. Closure here checks only the balance.
+  open question "Must active direct debits be cancelled before an account can be closed, or do they lapse automatically on closure?"
+end

@@ -1,0 +1,26 @@
+-- allium: 4
+-- Same functor structure as fixed.allium, but the CONTRACT is too weak: `Quorum` declares the `member`
+-- relation but forgets the intersection axiom. BUG: nothing guarantees that two quorums share a node, so
+-- two disjoint quorums can each back a different value and both get decided. The checker finds it across the
+-- module boundary — `decide` reaches split_decision even with single_vote and decision_backed — because the
+-- contract no longer supplies the fact the proof depends on. The fix lives in the CONTRACT: add
+-- `axiom intersect` back (and cite `Q/intersect`).
+contract Quorum
+  entity Node
+  entity Group
+  given member(Node, Group)
+  -- MISSING: axiom intersect (any two quorums share a member)
+end
+
+component Consensus (Q : Quorum)
+  entity Value
+  observable state vote(Q/Node, Value) : bool
+  observable state decision(Value) : bool
+  given chosen_at(g : Q/Group, v : Value) means every n : Q/Node :: Q/member(n, g) implies vote(n, v)
+  fault split_decision(v1 : Value, v2 : Value) means decision(v1) and decision(v2) and (not (v1 = v2))
+  invariant single_vote means every n : Q/Node :: every v : Value :: every w : Value :: (vote(n, v) and vote(n, w)) implies v = w
+  invariant decision_backed means every v : Value :: decision(v) implies some g : Q/Group :: chosen_at(g, v)
+  action cast_vote(n : Q/Node, v : Value) requires not (some w : Value :: vote(n, w)) ensures vote(n, v)
+  action decide(v : Value, g : Q/Group) requires chosen_at(g, v) ensures decision(v)
+  prevent split_decision by single_vote, decision_backed
+end

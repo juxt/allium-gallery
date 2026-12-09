@@ -1,0 +1,9 @@
+-- allium: 4
+-- BUG: `cancelled` is a declared lifecycle state but no action ever produces it — dead code.
+component Box
+  entity Booking
+  observable state pc(Booking) : { initial active | terminal done | cancelled }
+  action finish(b : Booking)
+    requires pc(b) = active
+    ensures pc(b) = done
+end

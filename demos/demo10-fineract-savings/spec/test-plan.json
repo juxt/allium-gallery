@@ -1,0 +1,279 @@
+{
+  "language_version": 4,
+  "obligations": [
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p, next :: ...",
+      "obligation": "`per_row_move` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "SavingsLedger.per_row_move"
+    },
+    {
+      "category": "relational",
+      "construct": "two adjacent elements with follows(next, p); assert running_balance(next) = (running_balance(p) + posted(next))",
+      "expect": "holds",
+      "falsified_by": "a consecutive pair where running_balance(next) = (running_balance(p) + posted(next)) fails",
+      "from": "per_row_move: follows(next, p) implies running_balance(next) = (running_balance(p) + posted(next))  [ordered/relational]",
+      "obligation": "`per_row_move` holds on every consecutive pair",
+      "oracle": "running_balance(next) = (running_balance(p) + posted(next))",
+      "subject": "SavingsLedger.per_row_move",
+      "vary": [
+        "posted: positive",
+        "posted: negative",
+        "posted: zero",
+        "posted: 2-dp values with no exact binary form (rounding-sensitive)",
+        "running_balance: positive",
+        "running_balance: negative",
+        "running_balance: zero",
+        "running_balance: 2-dp values with no exact binary form (rounding-sensitive)"
+      ]
+    },
+    {
+      "category": "boundary",
+      "construct": "a single-element trace, and the first element of a longer one",
+      "expect": "holds",
+      "falsified_by": "the suite omits the first-row / one-row case and misses an unpinned opening value",
+      "from": "per_row_move: follows(next, p) implies running_balance(next) = (running_balance(p) + posted(next))  [ordered/relational]",
+      "obligation": "`per_row_move` does not constrain the first element (no predecessor)",
+      "oracle": "follows(next, p) is absent, so the implication is vacuous; a companion invariant must pin the first element",
+      "subject": "SavingsLedger.per_row_move"
+    },
+    {
+      "category": "relational",
+      "construct": "a run of >= 3 ordered elements",
+      "expect": "holds",
+      "falsified_by": "an error that cancels between adjacent pairs but accumulates over a longer run",
+      "from": "per_row_move: follows(next, p) implies running_balance(next) = (running_balance(p) + posted(next))  [ordered/relational]",
+      "obligation": "`per_row_move` holds across a chain of three or more",
+      "oracle": "running_balance(next) = (running_balance(p) + posted(next))",
+      "subject": "SavingsLedger.per_row_move"
+    },
+    {
+      "category": "ordering",
+      "construct": "a trace with a gap, duplicate or cycle in the order",
+      "expect": "violated",
+      "falsified_by": "a malformed ordering is accepted and adjacent pairs are mis-compared",
+      "from": "per_row_move: follows(next, p) implies running_balance(next) = (running_balance(p) + posted(next))  [ordered/relational]",
+      "obligation": "`per_row_move`'s order relation is a strict linear order",
+      "oracle": "the order has exactly one first and one last element and no cycles",
+      "subject": "SavingsLedger.per_row_move"
+    },
+    {
+      "category": "mutation",
+      "construct": "perturb the successor side of running_balance(next) = (running_balance(p) + posted(next)) by one minor unit",
+      "expect": "violated",
+      "falsified_by": "a drift between adjacent elements passes",
+      "from": "per_row_move: running_balance(next) = (running_balance(p) + posted(next))",
+      "obligation": "`per_row_move` is violated by an off-by-ε successor",
+      "oracle": "running_balance(next) = (running_balance(p) + posted(next))",
+      "subject": "SavingsLedger.per_row_move"
+    },
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p, next :: ...",
+      "obligation": "`cumulative_rolls` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "SavingsLedger.cumulative_rolls"
+    },
+    {
+      "category": "relational",
+      "construct": "two adjacent elements with follows(next, p); assert cumulative_posted(next) = (cumulative_posted(p) + posted(next))",
+      "expect": "holds",
+      "falsified_by": "a consecutive pair where cumulative_posted(next) = (cumulative_posted(p) + posted(next)) fails",
+      "from": "cumulative_rolls: follows(next, p) implies cumulative_posted(next) = (cumulative_posted(p) + posted(next))  [ordered/relational]",
+      "obligation": "`cumulative_rolls` holds on every consecutive pair",
+      "oracle": "cumulative_posted(next) = (cumulative_posted(p) + posted(next))",
+      "subject": "SavingsLedger.cumulative_rolls",
+      "vary": [
+        "cumulative_posted: positive",
+        "cumulative_posted: negative",
+        "cumulative_posted: zero",
+        "cumulative_posted: 2-dp values with no exact binary form (rounding-sensitive)",
+        "posted: positive",
+        "posted: negative",
+        "posted: zero",
+        "posted: 2-dp values with no exact binary form (rounding-sensitive)"
+      ]
+    },
+    {
+      "category": "boundary",
+      "construct": "a single-element trace, and the first element of a longer one",
+      "expect": "holds",
+      "falsified_by": "the suite omits the first-row / one-row case and misses an unpinned opening value",
+      "from": "cumulative_rolls: follows(next, p) implies cumulative_posted(next) = (cumulative_posted(p) + posted(next))  [ordered/relational]",
+      "obligation": "`cumulative_rolls` does not constrain the first element (no predecessor)",
+      "oracle": "follows(next, p) is absent, so the implication is vacuous; a companion invariant must pin the first element",
+      "subject": "SavingsLedger.cumulative_rolls"
+    },
+    {
+      "category": "relational",
+      "construct": "a run of >= 3 ordered elements",
+      "expect": "holds",
+      "falsified_by": "an error that cancels between adjacent pairs but accumulates over a longer run",
+      "from": "cumulative_rolls: follows(next, p) implies cumulative_posted(next) = (cumulative_posted(p) + posted(next))  [ordered/relational]",
+      "obligation": "`cumulative_rolls` holds across a chain of three or more",
+      "oracle": "cumulative_posted(next) = (cumulative_posted(p) + posted(next))",
+      "subject": "SavingsLedger.cumulative_rolls"
+    },
+    {
+      "category": "ordering",
+      "construct": "a trace with a gap, duplicate or cycle in the order",
+      "expect": "violated",
+      "falsified_by": "a malformed ordering is accepted and adjacent pairs are mis-compared",
+      "from": "cumulative_rolls: follows(next, p) implies cumulative_posted(next) = (cumulative_posted(p) + posted(next))  [ordered/relational]",
+      "obligation": "`cumulative_rolls`'s order relation is a strict linear order",
+      "oracle": "the order has exactly one first and one last element and no cycles",
+      "subject": "SavingsLedger.cumulative_rolls"
+    },
+    {
+      "category": "mutation",
+      "construct": "perturb the successor side of cumulative_posted(next) = (cumulative_posted(p) + posted(next)) by one minor unit",
+      "expect": "violated",
+      "falsified_by": "a drift between adjacent elements passes",
+      "from": "cumulative_rolls: cumulative_posted(next) = (cumulative_posted(p) + posted(next))",
+      "obligation": "`cumulative_rolls` is violated by an off-by-ε successor",
+      "oracle": "cumulative_posted(next) = (cumulative_posted(p) + posted(next))",
+      "subject": "SavingsLedger.cumulative_rolls"
+    },
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p :: ...",
+      "obligation": "`reconciles` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "SavingsLedger.reconciles"
+    },
+    {
+      "category": "safety",
+      "construct": "a state satisfying running_balance(p) = opening_balance(p) + cumulative_posted(p)",
+      "expect": "holds",
+      "falsified_by": "the two sides disagree in a reachable state",
+      "from": "reconciles: running_balance(p) = opening_balance(p) + cumulative_posted(p)  [equality]",
+      "obligation": "`reconciles` holds: running_balance(p) = opening_balance(p) + cumulative_posted(p)",
+      "oracle": "running_balance(p) = opening_balance(p) + cumulative_posted(p)",
+      "subject": "SavingsLedger.reconciles"
+    },
+    {
+      "category": "mutation",
+      "construct": "perturb opening_balance(p) + cumulative_posted(p) by one minor unit",
+      "expect": "violated",
+      "falsified_by": "an implementation that lets opening_balance(p) + cumulative_posted(p) drift from running_balance(p) still passes",
+      "from": "reconciles: running_balance(p) = opening_balance(p) + cumulative_posted(p)  [equality]",
+      "obligation": "`reconciles` is violated by an off-by-ε opening_balance(p) + cumulative_posted(p)",
+      "oracle": "running_balance(p) = opening_balance(p) + cumulative_posted(p)",
+      "subject": "SavingsLedger.reconciles"
+    },
+    {
+      "category": "value-class",
+      "construct": "sample each value class below",
+      "expect": "holds",
+      "falsified_by": "a value class the implementation mishandles (e.g. amounts with no exact binary representation)",
+      "from": "reconciles: running_balance(p) = opening_balance(p) + cumulative_posted(p)  [equality]",
+      "obligation": "`reconciles` holds across the input value classes of cumulative_posted, opening_balance, running_balance",
+      "oracle": "running_balance(p) = opening_balance(p) + cumulative_posted(p)",
+      "subject": "SavingsLedger.reconciles",
+      "vary": [
+        "cumulative_posted: positive",
+        "cumulative_posted: negative",
+        "cumulative_posted: zero",
+        "cumulative_posted: 2-dp values with no exact binary form (rounding-sensitive)",
+        "opening_balance: positive",
+        "opening_balance: negative",
+        "opening_balance: zero",
+        "opening_balance: 2-dp values with no exact binary form (rounding-sensitive)",
+        "running_balance: positive",
+        "running_balance: negative",
+        "running_balance: zero",
+        "running_balance: 2-dp values with no exact binary form (rounding-sensitive)"
+      ]
+    },
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p :: ...",
+      "obligation": "`within_floor` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "SavingsLedger.within_floor"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where running_balance(p) == floor(p)",
+      "expect": "holds",
+      "falsified_by": "the boundary value (running_balance(p) == floor(p)) is rejected",
+      "from": "within_floor: running_balance(p) >= floor(p)  [inequality]",
+      "obligation": "`within_floor` holds with running_balance(p) exactly on the limit floor(p)",
+      "oracle": "running_balance(p) >= floor(p)",
+      "subject": "SavingsLedger.within_floor"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where running_balance(p) is one minor unit above floor(p)",
+      "expect": "holds",
+      "falsified_by": "an in-range running_balance(p) is rejected",
+      "from": "within_floor: running_balance(p) >= floor(p)  [inequality]",
+      "obligation": "`within_floor` holds with running_balance(p) one minor unit above floor(p)",
+      "oracle": "running_balance(p) >= floor(p)",
+      "subject": "SavingsLedger.within_floor"
+    },
+    {
+      "category": "boundary",
+      "construct": "a state where running_balance(p) is one minor unit below floor(p), reached by a legal action",
+      "expect": "violated",
+      "falsified_by": "an out-of-range running_balance(p) (one minor unit below floor(p)) is accepted",
+      "from": "within_floor: running_balance(p) >= floor(p)  [inequality]",
+      "obligation": "`within_floor` is violated with running_balance(p) one minor unit below floor(p)",
+      "oracle": "running_balance(p) >= floor(p)",
+      "subject": "SavingsLedger.within_floor"
+    },
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p :: ...",
+      "obligation": "`total_reconciles` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "SavingsLedger.total_reconciles"
+    },
+    {
+      "category": "aggregate",
+      "construct": "a full trace; assert the closing row's aggregate",
+      "expect": "holds",
+      "falsified_by": "the closing total diverges from the sum of its parts",
+      "from": "total_reconciles: is_last(p) implies running_balance(p) = (opening_balance(p) + (sum q :: posted(q)))  [aggregate/closing]",
+      "obligation": "`total_reconciles`: the closing aggregate is correct",
+      "oracle": "running_balance(p) = (opening_balance(p) + (sum q :: posted(q)))",
+      "subject": "SavingsLedger.total_reconciles"
+    },
+    {
+      "category": "cardinality",
+      "construct": "traces with zero, and with two, rows flagged as last",
+      "expect": "violated",
+      "falsified_by": "zero flags make it vacuous; two make it contradictory",
+      "from": "total_reconciles: is_last(p) implies running_balance(p) = (opening_balance(p) + (sum q :: posted(q)))  [aggregate/closing]",
+      "obligation": "`total_reconciles`: exactly one closing row",
+      "oracle": "exactly one element satisfies the last-row guard",
+      "subject": "SavingsLedger.total_reconciles"
+    },
+    {
+      "category": "differential",
+      "construct": "a trace where two rows are perturbed so they net out: the closing total still reconciles, but an intermediate per-row check fails",
+      "expect": "holds",
+      "falsified_by": "if no such trace exists the two invariants are redundant; here it is the lost-update witness",
+      "from": "total_reconciles: is_last(p) implies running_balance(p) = (opening_balance(p) + (sum q :: posted(q)))  [aggregate/closing]",
+      "obligation": "`total_reconciles` is strictly weaker than the per-row check",
+      "oracle": "running_balance(p) = (opening_balance(p) + (sum q :: posted(q))) holds while the per-row invariant is violated",
+      "subject": "SavingsLedger.total_reconciles"
+    }
+  ]
+}

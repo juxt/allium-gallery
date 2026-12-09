@@ -1,0 +1,14 @@
+-- allium: 3
+-- allocation-cover: every allocation type must be configured.
+-- v4 original used `observable state configured(AllocationType): bool` and
+-- `every t : AllocationType :: configured(t)`. In v3 the observable becomes a
+-- field and the universal becomes a top-level quantified invariant.
+
+entity AllocationType {
+    configured: Boolean
+}
+
+invariant TotalCover {
+    for t in AllocationTypes:
+        t.configured
+}

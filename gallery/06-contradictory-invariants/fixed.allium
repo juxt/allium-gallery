@@ -1,0 +1,8 @@
+-- allium: 4
+-- FIX: keep one coherent rule (a booking may or may not be confirmed; when confirmed it is paid).
+component Box
+  entity Booking
+  observable state confirmed(Booking) : bool
+  observable state paid(Booking) : bool
+  invariant confirmed_is_paid means confirmed(b) implies paid(b)
+end

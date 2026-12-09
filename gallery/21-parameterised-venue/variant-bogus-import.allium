@@ -1,0 +1,10 @@
+-- allium: 4
+-- The import resolution has teeth: reference an imported name that the seat-map contract does NOT export
+-- (`map/reservable`, when the contract only declares `bookable`) and it's caught as undeclared — the
+-- consumer is genuinely checked against the contract's real signature, not treated as opaque.
+use "seatmap.allium" as map
+component Allocator satisfies (m : map/SeatMap)
+  entity Booking
+  observable state assigned(map/Seat, Booking) : bool
+  invariant only_bookable means every s : map/Seat :: every b : Booking :: assigned(s, b) implies map/reservable(s)
+end

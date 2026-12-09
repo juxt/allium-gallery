@@ -1,0 +1,9 @@
+-- allium: 4
+-- The same rule, but checked at RUNTIME against a trace of what actually happened, with `allium monitor`.
+-- `analyse` proves the design can never break the rule; `monitor` checks a real execution did not.
+component Box
+  entity Booking
+  observable state paid(Booking) : bool
+  observable state settled(Booking) : bool
+  invariant paid_before_settle means settled(b) implies paid(b)
+end

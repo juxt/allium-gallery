@@ -1,0 +1,45 @@
+-- allium: 4
+-- BUG version. `assign_control` drops its guard, so a SECOND client can be given control of an account that
+-- already has one — the two clients' assets in it are then commingled. The checker finds it: one_controller_
+-- per_account is not inductive, assign_control breaks it. Fix: require the account be uncontrolled first.
+-- Client asset segregation — a core regulatory safety property (UK CASS, SEC Rule 15c3-3). A custodian holds
+-- assets in accounts, and clients control accounts. The rule: a single asset must NEVER be attributable to
+-- two different clients. If it can, client assets are commingled — the failure regulators most care about.
+--
+-- This is a genuinely THREE-SORT relational safety property (Asset, Account, Client): "attributed" is a
+-- derived relation through an account (analogous to consensus's "chosen through a quorum"), and the safety
+-- follows relationally from two segregation invariants. The checker discharges it across all actions.
+component Custody
+  entity Asset
+  entity Account
+  entity Client
+
+  observable state held_in(Asset, Account) : bool      -- which account an asset sits in
+  observable state controls(Client, Account) : bool    -- which client controls an account
+
+  -- an asset is attributable to a client when it sits in some account that client controls
+  given attributed(a, c) means some x : Account :: held_in(a, x) and controls(c, x)
+
+  -- the failure: one asset attributable to two different clients (commingling)
+  fault commingled(c1 : Client, c2 : Client) means
+    (some a : Asset :: attributed(a, c1) and attributed(a, c2)) and (not (c1 = c2))
+
+  -- segregation invariants: each asset sits in at most one account, each account has at most one controller
+  invariant one_account_per_asset means
+    every a : Asset :: every x : Account :: every y : Account :: (held_in(a, x) and held_in(a, y)) implies x = y
+  invariant one_controller_per_account means
+    every x : Account :: every c : Client :: every d : Client :: (controls(c, x) and controls(d, x)) implies c = d
+
+  init (every a : Asset :: every x : Account :: not held_in(a, x))
+   and (every c : Client :: every x : Account :: not controls(c, x))
+
+  -- an asset is placed into an account only if it is not already held somewhere
+  action place(a : Asset, x : Account)
+    requires not (some y : Account :: held_in(a, y))
+    ensures  held_in(a, x)
+  -- an account is assigned a controller only if it has none yet
+  action assign_control(c : Client, x : Account)
+    ensures  controls(c, x)
+
+  prevent commingled by one_account_per_asset, one_controller_per_account
+end

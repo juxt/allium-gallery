@@ -1,0 +1,14 @@
+period=0 instalment=1118.36 interest=118.36 principal=1000.00 outstanding_start=12000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=1 instalment=1108.49 interest=108.49 principal=1000.00 outstanding_start=11000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=2 instalment=1098.63 interest=98.63 principal=1000.00 outstanding_start=10000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=3 instalment=1088.77 interest=88.77 principal=1000.00 outstanding_start=9000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=4 instalment=1078.90 interest=78.90 principal=1000.00 outstanding_start=8000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=5 instalment=1069.04 interest=69.04 principal=1000.00 outstanding_start=7000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=6 instalment=1059.18 interest=59.18 principal=1000.00 outstanding_start=6000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=7 instalment=1049.32 interest=49.32 principal=1000.00 outstanding_start=5000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=8 instalment=1039.45 interest=39.45 principal=1000.00 outstanding_start=4000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=9 instalment=1029.59 interest=29.59 principal=1000.00 outstanding_start=3000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=10 instalment=1019.73 interest=19.73 principal=1000.00 outstanding_start=2000.00 rate_factor=0.009863013698630136986301369863 is_last=F
+period=11 instalment=1009.86 interest=9.86 principal=1000.00 outstanding_start=1000.00 rate_factor=0.009863013698630136986301369863 is_last=T
+given disbursed=12000.00
+given annual_rate=0.12

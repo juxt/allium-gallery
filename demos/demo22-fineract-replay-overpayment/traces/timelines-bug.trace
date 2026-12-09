@@ -1,0 +1,2 @@
+t=0 entity=direct principal=1000 net_paid=1050 owed=0   credit=50
+t=0 entity=replay principal=1000 net_paid=1050 owed=150 credit=200

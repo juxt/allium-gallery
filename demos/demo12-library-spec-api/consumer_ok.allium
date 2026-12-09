@@ -1,0 +1,15 @@
+-- allium: 4
+-- Correct consumer. It declares the gateway's obligation as its own invariant AND its actions maintain
+-- it: every submission (including a retry) reuses the original amount, so a submitted charge always
+-- matches the amount pinned to its key.
+use "payment_gateway.allium" as gw
+component PaymentService satisfies (g : gw/PaymentGateway)
+  entity Charge
+  observable state submitted(Charge) : bool
+  observable state amount_matches_key(Charge) : bool
+  invariant amount_stable_per_key means submitted(c) implies amount_matches_key(c)
+  action submit(c : Charge)
+    ensures submitted(c) and amount_matches_key(c)
+  action retry(c : Charge)
+    ensures submitted(c) and amount_matches_key(c)
+end

@@ -1,0 +1,56 @@
+-- allium: 4
+--
+-- F3 — account-number allocation, the TWO-PHASE version made correct (the clunky fix).
+--
+-- Keeps reserve and commit as two SEPARATE actions, like allocate-racy.allium, but repairs the race.
+-- The lesson: you cannot do it by tightening reserve's guard (see allocate-racy — guarding on `assigned`
+-- or `reserved` changes nothing, because the invariant couples `assigned` to a *marker* that reserve never
+-- sets). Uniqueness has to be enforced at RESERVE, because reserve is where `assigned` is set. So reserve
+-- must claim the ticket atomically with the read and be guarded on that claim.
+--
+-- To keep `commit` load-bearing rather than vestigial, the single `used` relation is split into TWO:
+--   claimed(Ticket) : set by reserve, guards uniqueness (the lock-free read now takes a claim)
+--   used(Ticket)    : set by commit, the business "number is live" frontier, still a genuine second phase
+-- `analyse` discharges `prevent duplicate` inductively via `assigned_is_claimed`.
+--
+-- Read this one next to allocate-atomic.allium: that version does it in a one-line `ensures`
+-- (assigned and used in a single step). This one needs an extra relation, an extra guard, and an extra
+-- init clause to say the same thing. The split is correct here, but it buys nothing and costs state — it
+-- only earns its keep if `commit` does real work that reserve genuinely cannot do.
+
+component Allocator
+  entity Allocation
+  entity Ticket
+
+  observable state assigned(Allocation, Ticket) : bool
+  observable state used(Ticket) : bool
+  observable state claimed(Ticket) : bool
+  observable state reserved(Allocation) : bool
+
+  fault duplicate(a1 : Allocation, a2 : Allocation) means
+    (not (a1 = a2)) and (some t : Ticket :: assigned(a1, t) and assigned(a2, t))
+
+  -- the uniqueness guard: anything assigned has been claimed. Claimed is set at reserve time, so this
+  -- is inductive where `assigned_is_used` was not — a second reserve of the same ticket is blocked.
+  invariant assigned_is_claimed means every a : Allocation :: every t : Ticket ::
+    assigned(a, t) implies claimed(t)
+
+  init (every a : Allocation :: every t : Ticket :: not assigned(a, t))
+   and (every t : Ticket :: not used(t))
+   and (every t : Ticket :: not claimed(t))
+   and (every a : Allocation :: not reserved(a))
+
+  -- reserve: claim the ticket atomically with the read. The claim (not the later commit) is what
+  -- excludes a second reservation of the same number.
+  action reserve(a : Allocation, t : Ticket)
+    requires (not claimed(t)) and (not reserved(a))
+    ensures assigned(a, t) and reserved(a) and claimed(t)
+
+  -- commit: still a genuine second phase — flips the business "live" frontier, later. It no longer
+  -- guards uniqueness (it can't: it fires too late), so it is free to do whatever commit really is.
+  action commit(a : Allocation, t : Ticket)
+    requires reserved(a) and assigned(a, t)
+    ensures used(t)
+
+  prevent duplicate by assigned_is_claimed
+end

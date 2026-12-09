@@ -1,0 +1,45 @@
+-- allium: 4
+-- LIBRARY SPEC for a seat-booking venue: the interface a booking component must meet.
+--
+-- These are the rules everyone already knows from booking a flight, train, cinema or gig. They
+-- say nothing about HOW a component books a seat, only what must always be true of the result,
+-- stated over what anyone can observe about a booking: whether it is holding a seat, whether it
+-- has been paid for, whether it has been released. Two very differently-built components can
+-- meet every one of them.
+--
+--   capacity_respected   -- never more seats sold than the event holds.
+--   sold_never_negative  -- the count of sold seats never drops below zero.
+--   paid_needs_seat      -- you are never charged for a booking that holds no seat.
+--   paid_matches_price   -- the amount taken equals the seat's price.
+--   reserved_before_event-- a seat is only held for an event that has not started.
+--   released_frees_seat  -- a cancelled or expired booking gives its seat back.
+--   within_hold_limit    -- a customer never holds more seats than their limit.
+--   seats_held_nonneg    -- a customer's held-seat count never drops below zero.
+contract SeatBooking
+  entity Event
+  entity Booking
+  entity Customer
+
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+
+  observable state reserved(Booking) : bool
+  observable state paid(Booking) : bool
+  observable state released(Booking) : bool
+  observable state amount(Booking) : Money
+  observable state price(Booking) : Money
+  observable state booked_at(Booking) : Number
+  observable state event_time(Booking) : Number
+
+  observable state seats_held(Customer) : Number
+  observable state hold_limit(Customer) : Number
+
+  expects capacity_respected    means sold(e) <= capacity(e)
+  expects sold_never_negative   means sold(e) >= 0
+  expects paid_needs_seat       means paid(b) implies reserved(b)
+  expects paid_matches_price    means paid(b) implies amount(b) = price(b)
+  expects reserved_before_event means reserved(b) implies booked_at(b) <= event_time(b)
+  expects released_frees_seat   means released(b) implies (not reserved(b))
+  expects within_hold_limit     means seats_held(c) <= hold_limit(c)
+  expects seats_held_nonneg     means seats_held(c) >= 0
+end

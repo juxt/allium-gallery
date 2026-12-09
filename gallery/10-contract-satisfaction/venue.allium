@@ -1,0 +1,8 @@
+-- allium: 4
+-- The venue's published contract: an obligation every booking system that settles through it must keep.
+contract Venue
+  entity Booking
+  observable state settles(Booking) : bool
+  observable state paid(Booking) : bool
+  expects paid_before_settle means settles(b) implies paid(b)
+end

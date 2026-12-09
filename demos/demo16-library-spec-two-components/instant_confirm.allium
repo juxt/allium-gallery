@@ -1,0 +1,51 @@
+-- allium: 4
+-- COMPONENT TWO: the "instant" model, the one with no timer. There is no holding step: you try
+-- to book, and in a single atomic step the seat is taken, payment is made, and you are confirmed,
+-- or nothing happens at all. If someone else got there first while you were browsing, you simply
+-- fail. This is TWO steps: book, and cancel. A completely different lifecycle from component one,
+-- yet it meets exactly the same contract.
+use "booking_contract.allium" as venue
+
+component InstantConfirm satisfies (v : venue/SeatBooking)
+  entity Event
+  entity Booking
+  entity Customer
+
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+
+  observable state reserved(Booking) : bool
+  observable state paid(Booking) : bool
+  observable state released(Booking) : bool
+  observable state amount(Booking) : Money
+  observable state price(Booking) : Money
+  observable state booked_at(Booking) : Number
+  observable state event_time(Booking) : Number
+
+  observable state seats_held(Customer) : Number
+  observable state hold_limit(Customer) : Number
+
+  invariant capacity_respected    means sold(e) <= capacity(e)
+  invariant sold_never_negative   means sold(e) >= 0
+  invariant paid_needs_seat       means paid(b) implies reserved(b)
+  invariant paid_matches_price    means paid(b) implies amount(b) = price(b)
+  invariant reserved_before_event means reserved(b) implies booked_at(b) <= event_time(b)
+  invariant released_frees_seat   means released(b) implies (not reserved(b))
+  invariant within_hold_limit     means seats_held(c) <= hold_limit(c)
+  invariant seats_held_nonneg     means seats_held(c) >= 0
+
+  -- The whole booking in one atomic step: take the seat, take the payment, confirm. Every check
+  -- happens here at once; there is no intermediate held state to leave dangling.
+  action book(b : Booking, e : Event, c : Customer)
+    requires (not reserved(b)) and (not released(b)) and (not paid(b))
+         and sold(e) + 1 <= capacity(e) and seats_held(c) + 1 <= hold_limit(c)
+         and booked_at(b) <= event_time(b)
+    ensures reserved(b) and paid(b) and amount(b) = price(b)
+        and sold(e) = old(sold(e)) + 1 and seats_held(c) = old(seats_held(c)) + 1
+
+  -- Cancel a confirmed booking, and refund.
+  action cancel(b : Booking, e : Event, c : Customer)
+    requires reserved(b) and sold(e) >= 1 and seats_held(c) >= 1
+    ensures released(b) and (not reserved(b)) and (not paid(b))
+        and sold(e) = old(sold(e)) - 1 and seats_held(c) = old(seats_held(c)) - 1
+end

@@ -1,0 +1,12 @@
+-- allium: 4
+-- Rule: you can only be charged for a booking that is actually holding a seat.
+-- BUG: `pay` charges the customer without checking a seat is held, so it can move from a
+-- good state (not paid) to a bad one (paid, no seat).
+component Box
+  entity Booking
+  observable state reserved(Booking) : bool
+  observable state paid(Booking) : bool
+  invariant paid_needs_seat means paid(b) implies reserved(b)
+  action pay(b : Booking)
+    ensures paid(b)
+end

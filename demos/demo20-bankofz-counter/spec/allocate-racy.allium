@@ -1,0 +1,44 @@
+-- allium: 4
+--
+-- F3 — account-number allocation, the RACY version (the ENQ lock dropped / made non-atomic).
+--
+-- Same relational model as allocate-atomic.allium, but the read-increment-write is split into two steps,
+-- as it would be without the ENQ held across both: `reserve` captures an unused number (the read) but does
+-- NOT mark it used; `commit` marks it later (the write). Between a reserve and its commit, a second
+-- reservation reads the SAME number — two accounts, one number: a duplicate key.
+--
+-- `analyse` REFUTES `prevent duplicate`: it finds `assigned_is_used` is not inductive because `reserve`
+-- assigns without marking used, names `reserve` as the offending action, and gives a counterexample. This
+-- is the classic check-then-act race (cf. demo1), now two-entity over an abstract key — a design-time
+-- concurrency proof, no trace required. The fix is allocate-atomic.allium (reserve + mark in one step).
+
+component Allocator
+  entity Allocation
+  entity Ticket
+
+  observable state assigned(Allocation, Ticket) : bool
+  observable state used(Ticket) : bool
+  observable state reserved(Allocation) : bool
+
+  fault duplicate(a1 : Allocation, a2 : Allocation) means
+    (not (a1 = a2)) and (some t : Ticket :: assigned(a1, t) and assigned(a2, t))
+
+  invariant assigned_is_used means every a : Allocation :: every t : Ticket ::
+    assigned(a, t) implies used(t)
+
+  init (every a : Allocation :: every t : Ticket :: not assigned(a, t))
+   and (every t : Ticket :: not used(t))
+   and (every a : Allocation :: not reserved(a))
+
+  -- reserve: read an unused number but DO NOT mark it used (the lock-free read).
+  action reserve(a : Allocation, t : Ticket)
+    requires (not used(t)) and (not reserved(a))
+    ensures assigned(a, t) and reserved(a)
+
+  -- commit: mark the number used, later (the write). Too late: another reserve already read it.
+  action commit(a : Allocation, t : Ticket)
+    requires reserved(a) and assigned(a, t)
+    ensures used(t)
+
+  prevent duplicate by assigned_is_used
+end

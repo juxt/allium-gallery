@@ -1,0 +1,24 @@
+-- allium: 4
+-- demo22, the metamorphic conservation, across DIFFERENT timelines.
+--
+-- Money cannot be created or destroyed by the ORDER of events. Any two runs of the same loan that
+-- received the same NET cash -- payments minus chargebacks -- must reach the same money position,
+-- however the overpayments and chargebacks were sequenced, and whether or not the ledger was
+-- replayed. We condition on the NET, not the history: that is what makes two genuinely different
+-- timelines count as equivalent (so this is not "same history, same output" -- it is "different
+-- histories, same net, same money"). And we require the FULL position -- owed AND credit -- because
+-- the bug hides in the gross: a replay chargeback mints principal and leaves the spent credit
+-- standing, so owed-minus-credit still balances while owed-plus-credit is inflated.
+-- (owed and credit are the CASH/principal position; interest is a separate accrual, not money the
+-- sequence of payments can create or destroy.)
+component LoanMoney
+  entity Run
+  observable state principal(Run) : Number   -- advanced at drawdown
+  observable state net_paid(Run)  : Number   -- total payments minus total chargebacks
+  observable state owed(Run)      : Number   -- principal the customer still owes
+  observable state credit(Run)    : Number   -- overpaid cash owed back to the customer
+
+  invariant money_follows_net_cash means every a : Run :: every b : Run ::
+    (principal(a) = principal(b) and net_paid(a) = net_paid(b))
+      implies (owed(a) = owed(b) and credit(a) = credit(b))
+end

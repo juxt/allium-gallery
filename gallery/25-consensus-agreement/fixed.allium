@@ -1,0 +1,33 @@
+-- allium: 4
+-- Distributed consensus AGREEMENT: two nodes must never decide different values. This is a relational
+-- safety property over three entity sorts (Node, Group, Value) with quantifier alternation — the case a
+-- two-entity checker can't reach. The classic Paxos insight is that agreement rests on QUORUMS THAT
+-- INTERSECT: any two quorums share a node, and a node votes at most once, so two quorums can't back
+-- different values. `axiom intersect` states that shared-node property; the checker asserts it (plus the
+-- cited invariants) and proves `split_decision` unreachable, and that the cited invariants are inductive.
+component Consensus
+  entity Node
+  entity Group
+  entity Value
+
+  observable state member(Node, Group) : bool
+  observable state vote(Node, Value) : bool
+  observable state decision(Value) : bool
+
+  -- any two quorums share a member (the property a real quorum system must satisfy)
+  axiom intersect means every q1 : Group :: every q2 : Group :: some n : Node :: member(n, q1) and member(n, q2)
+
+  -- a value is chosen by a quorum when every member of that quorum voted for it
+  given chosen_at(g : Group, v : Value) means every n : Node :: member(n, g) implies vote(n, v)
+
+  fault split_decision(v1 : Value, v2 : Value) means decision(v1) and decision(v2) and (not (v1 = v2))
+
+  invariant single_vote means every n : Node :: every v : Value :: every w : Value :: (vote(n, v) and vote(n, w)) implies v = w
+  invariant decision_backed means every v : Value :: decision(v) implies some g : Group :: chosen_at(g, v)
+
+  init (every n : Node :: every v : Value :: not vote(n, v)) and (every v : Value :: not decision(v))
+  action cast_vote(n : Node, v : Value) requires not (some w : Value :: vote(n, w)) ensures vote(n, v)
+  action decide(v : Value, g : Group) requires chosen_at(g, v) ensures decision(v)
+
+  prevent split_decision by single_vote, decision_backed
+end

@@ -1,0 +1,6 @@
+-- allium: 4
+-- BUG: the observable `seat_of` ranges over `Row`, but `Row` was never declared as an entity.
+component Box
+  entity Booking
+  observable state seat_of(Row) : bool
+end

@@ -1,0 +1,6 @@
+-- allium: 4
+-- A reusable seat-map contract, published as its own module with its own `Seat` sort.
+contract SeatMap
+  entity Seat
+  observable state bookable(Seat) : bool
+end

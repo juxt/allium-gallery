@@ -1,0 +1,15 @@
+-- allium: 4
+-- Delivery-versus-Payment (DvP) settlement atomicity. A trade's two legs — securities delivery and cash
+-- payment — must settle together or not at all. A trade marked settled while only one leg completed is
+-- PRINCIPAL RISK (Herstatt risk): a party gave value and got nothing back. Safety: no trade is half-settled.
+component Settlement
+  entity Trade
+  observable state delivered(Trade) : bool
+  observable state paid(Trade) : bool
+  observable state settled(Trade) : bool
+  fault half_settled(t : Trade) means settled(t) and (not (delivered(t) and paid(t)))
+  invariant settled_means_both means every t : Trade :: settled(t) implies (delivered(t) and paid(t))
+  init every t : Trade :: not settled(t)
+  action settle(t : Trade) ensures delivered(t) and paid(t) and settled(t)
+  prevent half_settled by settled_means_both
+end

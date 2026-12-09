@@ -1,0 +1,22 @@
+-- allium: 4
+-- v2, corrected: the fee posts BOTH legs -- debit the customer, credit the bank's fee-income
+-- account for the same amount. The transaction balances again, and the service satisfies the
+-- ledger contract once more.
+use "ledger_contract.allium" as ledger
+
+component FeeServiceFixed satisfies (l : ledger/Ledger)
+  entity Transaction
+  observable state debits(Transaction) : Money
+  observable state credits(Transaction) : Money
+
+  invariant balanced means debits(t) = credits(t)
+
+  action transfer(t : Transaction, amount : Money)
+    requires amount > 0
+    ensures debits(t) = amount and credits(t) = amount
+
+  -- The fee now records both legs: the customer is debited, the fee-income account credited.
+  action charge_fee(t : Transaction, fee : Money)
+    requires fee > 0
+    ensures debits(t) = fee and credits(t) = fee
+end

@@ -1,0 +1,7 @@
+-- allium: 4
+-- FIX: declare `entity Row` (the sort the observable ranges over).
+component Box
+  entity Booking
+  entity Row
+  observable state seat_of(Row) : bool
+end

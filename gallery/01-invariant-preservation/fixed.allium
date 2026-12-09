@@ -1,0 +1,11 @@
+-- allium: 4
+-- FIX: `pay` requires the seat to be held first, so the invariant is preserved by every action.
+component Box
+  entity Booking
+  observable state reserved(Booking) : bool
+  observable state paid(Booking) : bool
+  invariant paid_needs_seat means paid(b) implies reserved(b)
+  action pay(b : Booking)
+    requires reserved(b)
+    ensures paid(b)
+end

@@ -1,0 +1,12 @@
+-- allium: 4
+-- FIX: guard the sale so one more still fits. Note `sold + 1 <= capacity`, not `sold < capacity`:
+-- Number is real-valued, so only `+ 1 <= ` guarantees the bound after the increment.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  invariant within_capacity means sold(e) <= capacity(e)
+  action book(e : Event)
+    requires sold(e) + 1 <= capacity(e)
+    ensures sold(e) = old(sold(e)) + 1
+end

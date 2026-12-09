@@ -1,0 +1,21 @@
+-- allium: 4
+-- A rely-conditioned safety invariant: `invariant X assuming Y means B`. The property B is required to hold
+-- only WHERE the rely Y holds; the effective invariant the checker verifies is `Y implies B`. This is the
+-- recodable-hotel pattern (Jackson): "no guest enters a room they are not authorised for" is FALSE in general
+-- (a re-key can happen between check-in and entry), but TRUE under the environment restriction that no such
+-- intervening operation occurs. `assuming` records that the guarantee rests on an assumption about the
+-- environment, kept visible rather than hidden. Here `safe_entry` holds assuming `no_intervening`, and the
+-- checker confirms every action preserves it.
+component Recodable
+  entity Room
+  observable state entered(Room) : bool
+  observable state authorised(Room) : bool
+  observable state no_intervening : bool          -- the environment rely: no re-key between check-in and entry
+
+  invariant safe_entry assuming no_intervening means every r : Room :: entered(r) implies authorised(r)
+
+  init every r : Room :: not entered(r)
+  action enter(r : Room)       requires no_intervening ensures entered(r) and authorised(r)
+  action rekey                 ensures not no_intervening
+  action enter_stale(r : Room) requires not no_intervening ensures entered(r)
+end

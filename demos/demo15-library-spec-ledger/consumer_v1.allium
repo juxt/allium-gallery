@@ -1,0 +1,18 @@
+-- allium: 4
+-- A posting service that SATISFIES the ledger contract: every transaction it builds records
+-- equal debits and credits, so the books always balance.
+use "ledger_contract.allium" as ledger
+
+component PostingService satisfies (l : ledger/Ledger)
+  entity Transaction
+  observable state debits(Transaction) : Money
+  observable state credits(Transaction) : Money
+
+  invariant balanced means debits(t) = credits(t)
+
+  -- A customer transfer: debit the sender, credit the receiver, for the same amount.
+  -- Balanced by construction.
+  action transfer(t : Transaction, amount : Money)
+    requires amount > 0
+    ensures debits(t) = amount and credits(t) = amount
+end

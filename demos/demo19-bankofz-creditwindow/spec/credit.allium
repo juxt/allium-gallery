@@ -1,0 +1,51 @@
+-- allium: 4
+--
+-- F1 — the credit score is the mean of the agencies that answer within a window.
+--
+-- CRECUST fires five credit agencies asynchronously, waits ONE fixed 3-second
+-- window (EXEC CICS DELAY FOR SECONDS(3)), then drains the children that have
+-- completed (FETCH ANY ... NOSUSPEND, non-blocking). The stored credit score is
+-- the INTEGER MEAN of ONLY THE RESPONDERS — divisor is the responder count, never
+-- the fan-out of 5 — and zero responders ABORTS customer creation.
+--   CRECUST.cbl:733  EXEC CICS DELAY FOR SECONDS(3)        (the single window)
+--   CRECUST.cbl:749  EXEC CICS FETCH ANY ... NOSUSPEND     (drain completed children)
+--   CRECUST.cbl:812  COMPUTE WS-ACTUAL-CS-SCR = WS-TOTAL-CS-SCR / WS-RETRIEVED-CNT
+--   CRECUST.cbl:774  IF WS-RETRIEVED-CNT = 0 -> WS-CREDIT-CHECK-ERROR = 'Y' (abort)
+--   CRDTAGY1.cbl:110 random 1-3s delay; :201 random score 1-999
+--
+-- Observables per create-customer attempt:
+--   responders   agencies that replied within the window (0..5)
+--   total_score  sum of the responders' scores
+--   stored_score the credit score actually written
+--   created      was the customer row created
+
+component CreditCheck
+  entity Check
+  observable state responders(Check)   : Number
+  observable state total_score(Check)  : Number
+  observable state stored_score(Check) : Number
+  observable state created(Check)       : bool
+
+  -- SCORE = floor(total_score / responders) when at least one agency replied. The
+  -- divisor is the RESPONDER COUNT, never 5. Floor characterisation, checked per row:
+  --   stored*responders <= total  and  total < (stored+1)*responders
+  -- A port that divides by 5 (not by responders) violates this on any partial window.
+  invariant score_is_responder_mean means every c ::
+    created(c) implies (
+      (stored_score(c) * responders(c) <= total_score(c))
+      and (total_score(c) < (stored_score(c) + 1) * responders(c))
+    )
+
+  -- At most the fan-out of five agencies can respond.
+  invariant at_most_five_responders means every c ::
+    (responders(c) >= 0) and (responders(c) <= 5)
+
+  -- ZERO RESPONDERS ABORTS: a customer is created only if at least one agency replied.
+  invariant no_creation_without_a_responder means every c ::
+    created(c) implies (responders(c) >= 1)
+
+  -- PROCEED ON PARTIAL: one-to-four responders still creates the customer; a timeout
+  -- is normal, not an error. A port that fails the request on any timeout violates this.
+  invariant proceeds_on_partial means every c ::
+    (responders(c) >= 1) implies created(c)
+end

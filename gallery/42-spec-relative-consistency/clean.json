@@ -1,0 +1,4 @@
+{"init":{"a":"100"},"txns":[
+  {"id":"T1","ops":[{"read":{"key":"a","value":"100"}},{"write":{"key":"a","value":"150"}}]},
+  {"id":"T2","ops":[{"read":{"key":"a","value":"150"}},{"write":{"key":"a","value":"175"}}]}
+]}

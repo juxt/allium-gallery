@@ -1,0 +1,15 @@
+-- allium: 4
+-- DEBUG TIER: `paid` is required by `settle` but no action writes it and `init` does not constrain it, so
+-- the checker treats it as a FREE EXTERNAL INPUT (a payment flag some other system sets). That is a valid
+-- model, so it is not flagged by default. Run `allium analyse --min-severity debug` on this file to see the
+-- note that explains the assumption:
+--   observable `paid` … is never written by an action and not constrained by `init`, treated as a free input.
+component Gate
+  entity Booking
+  observable state settles(Booking) : bool
+  observable state paid(Booking) : bool
+  invariant paid_first means settles(b) implies paid(b)
+  action settle(b : Booking)
+    requires paid(b)
+    ensures settles(b)
+end

@@ -1,0 +1,400 @@
+{
+  "language_version": 4,
+  "obligations": [
+    {
+      "category": "action",
+      "construct": "a pre-state where ((well_formed(t) and not (Pending in t.flags)) and not would_overdraw(t.debit_account, t.amount)) and not would_overcredit(t.credit_account, t.amount) holds; invoke `post_single`",
+      "expect": "holds",
+      "falsified_by": "an invocation under the guard that does not produce the ensured state",
+      "from": "requires ((well_formed(t) and not (Pending in t.flags)) and not would_overdraw(t.debit_account, t.amount)) and not would_overcredit(t.credit_account, t.amount); ensures (t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)) and (t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount))",
+      "obligation": "under its guard, `post_single` establishes its full postcondition",
+      "oracle": "(t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)) and (t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount))",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `well_formed(t)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`post_single` proceeds with `well_formed(t)` false",
+      "from": "guard conjunct: well_formed(t)",
+      "obligation": "`post_single` is refused when `well_formed(t)` is false",
+      "oracle": "`post_single` does not fire / is rejected",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `not (Pending in t.flags)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`post_single` proceeds with `not (Pending in t.flags)` false",
+      "from": "guard conjunct: not (Pending in t.flags)",
+      "obligation": "`post_single` is refused when `not (Pending in t.flags)` is false",
+      "oracle": "`post_single` does not fire / is rejected",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `not would_overdraw(t.debit_account, t.amount)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`post_single` proceeds with `not would_overdraw(t.debit_account, t.amount)` false",
+      "from": "guard conjunct: not would_overdraw(t.debit_account, t.amount)",
+      "obligation": "`post_single` is refused when `not would_overdraw(t.debit_account, t.amount)` is false",
+      "oracle": "`post_single` does not fire / is rejected",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `not would_overcredit(t.credit_account, t.amount)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`post_single` proceeds with `not would_overcredit(t.credit_account, t.amount)` false",
+      "from": "guard conjunct: not would_overcredit(t.credit_account, t.amount)",
+      "obligation": "`post_single` is refused when `not would_overcredit(t.credit_account, t.amount)` is false",
+      "oracle": "`post_single` does not fire / is rejected",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `post_single` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `post_single`, `t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)` does not hold",
+      "from": "ensures conjunct: t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)",
+      "obligation": "`post_single` establishes `t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)`",
+      "oracle": "t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `post_single` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `post_single`, `t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)` does not hold",
+      "from": "ensures conjunct: t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)",
+      "obligation": "`post_single` establishes `t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)`",
+      "oracle": "t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "frame",
+      "construct": "invoke `post_single`; compare all other observables before and after",
+      "expect": "holds",
+      "falsified_by": "`post_single` mutates state outside its postcondition",
+      "from": "ensures writes: t.credit_account.credits_posted, t.debit_account.debits_posted",
+      "obligation": "`post_single` changes only t.credit_account.credits_posted, t.debit_account.debits_posted",
+      "oracle": "every observable not listed is unchanged",
+      "subject": "Ledger.post_single"
+    },
+    {
+      "category": "action",
+      "construct": "a pre-state where ((well_formed(t) and (Pending in t.flags)) and not would_overdraw(t.debit_account, t.amount)) and not would_overcredit(t.credit_account, t.amount) holds; invoke `create_pending`",
+      "expect": "holds",
+      "falsified_by": "an invocation under the guard that does not produce the ensured state",
+      "from": "requires ((well_formed(t) and (Pending in t.flags)) and not would_overdraw(t.debit_account, t.amount)) and not would_overcredit(t.credit_account, t.amount); ensures ((t.debit_account.debits_pending = (old(t.debit_account.debits_pending) + t.amount)) and (t.credit_account.credits_pending = (old(t.credit_account.credits_pending) + t.amount))) and (resolved(t) = false)",
+      "obligation": "under its guard, `create_pending` establishes its full postcondition",
+      "oracle": "((t.debit_account.debits_pending = (old(t.debit_account.debits_pending) + t.amount)) and (t.credit_account.credits_pending = (old(t.credit_account.credits_pending) + t.amount))) and (resolved(t) = false)",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `well_formed(t)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`create_pending` proceeds with `well_formed(t)` false",
+      "from": "guard conjunct: well_formed(t)",
+      "obligation": "`create_pending` is refused when `well_formed(t)` is false",
+      "oracle": "`create_pending` does not fire / is rejected",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `Pending in t.flags` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`create_pending` proceeds with `Pending in t.flags` false",
+      "from": "guard conjunct: Pending in t.flags",
+      "obligation": "`create_pending` is refused when `Pending in t.flags` is false",
+      "oracle": "`create_pending` does not fire / is rejected",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `not would_overdraw(t.debit_account, t.amount)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`create_pending` proceeds with `not would_overdraw(t.debit_account, t.amount)` false",
+      "from": "guard conjunct: not would_overdraw(t.debit_account, t.amount)",
+      "obligation": "`create_pending` is refused when `not would_overdraw(t.debit_account, t.amount)` is false",
+      "oracle": "`create_pending` does not fire / is rejected",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `not would_overcredit(t.credit_account, t.amount)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`create_pending` proceeds with `not would_overcredit(t.credit_account, t.amount)` false",
+      "from": "guard conjunct: not would_overcredit(t.credit_account, t.amount)",
+      "obligation": "`create_pending` is refused when `not would_overcredit(t.credit_account, t.amount)` is false",
+      "oracle": "`create_pending` does not fire / is rejected",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `create_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `create_pending`, `t.debit_account.debits_pending = (old(t.debit_account.debits_pending) + t.amount)` does not hold",
+      "from": "ensures conjunct: t.debit_account.debits_pending = (old(t.debit_account.debits_pending) + t.amount)",
+      "obligation": "`create_pending` establishes `t.debit_account.debits_pending = (old(t.debit_account.debits_pending) + t.amount)`",
+      "oracle": "t.debit_account.debits_pending = (old(t.debit_account.debits_pending) + t.amount)",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `create_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `create_pending`, `t.credit_account.credits_pending = (old(t.credit_account.credits_pending) + t.amount)` does not hold",
+      "from": "ensures conjunct: t.credit_account.credits_pending = (old(t.credit_account.credits_pending) + t.amount)",
+      "obligation": "`create_pending` establishes `t.credit_account.credits_pending = (old(t.credit_account.credits_pending) + t.amount)`",
+      "oracle": "t.credit_account.credits_pending = (old(t.credit_account.credits_pending) + t.amount)",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `create_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `create_pending`, `resolved(t) = false` does not hold",
+      "from": "ensures conjunct: resolved(t) = false",
+      "obligation": "`create_pending` establishes `resolved(t) = false`",
+      "oracle": "resolved(t) = false",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "frame",
+      "construct": "invoke `create_pending`; compare all other observables before and after",
+      "expect": "holds",
+      "falsified_by": "`create_pending` mutates state outside its postcondition",
+      "from": "ensures writes: resolved(...), t.credit_account.credits_pending, t.debit_account.debits_pending",
+      "obligation": "`create_pending` changes only resolved(...), t.credit_account.credits_pending, t.debit_account.debits_pending",
+      "oracle": "every observable not listed is unchanged",
+      "subject": "Ledger.create_pending"
+    },
+    {
+      "category": "action",
+      "construct": "a pre-state where (Pending in t.flags) and not resolved(t) holds; invoke `post_pending`",
+      "expect": "holds",
+      "falsified_by": "an invocation under the guard that does not produce the ensured state",
+      "from": "requires (Pending in t.flags) and not resolved(t); ensures ((((resolved(t) = true) and (t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount))) and (t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount))) and (t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount))) and (t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount))",
+      "obligation": "under its guard, `post_pending` establishes its full postcondition",
+      "oracle": "((((resolved(t) = true) and (t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount))) and (t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount))) and (t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount))) and (t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount))",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `Pending in t.flags` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`post_pending` proceeds with `Pending in t.flags` false",
+      "from": "guard conjunct: Pending in t.flags",
+      "obligation": "`post_pending` is refused when `Pending in t.flags` is false",
+      "oracle": "`post_pending` does not fire / is rejected",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `not resolved(t)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`post_pending` proceeds with `not resolved(t)` false",
+      "from": "guard conjunct: not resolved(t)",
+      "obligation": "`post_pending` is refused when `not resolved(t)` is false",
+      "oracle": "`post_pending` does not fire / is rejected",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "resolve-once",
+      "construct": "invoke `post_pending`, then invoke a resolving action again on the same subject",
+      "expect": "violated",
+      "falsified_by": "a double-resolve is accepted",
+      "from": "guard `not resolved(...)` with ensures `resolved(...) = true`",
+      "obligation": "`post_pending` cannot fire twice on the same subject",
+      "oracle": "the second invocation is refused",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `post_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `post_pending`, `resolved(t) = true` does not hold",
+      "from": "ensures conjunct: resolved(t) = true",
+      "obligation": "`post_pending` establishes `resolved(t) = true`",
+      "oracle": "resolved(t) = true",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `post_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `post_pending`, `t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)` does not hold",
+      "from": "ensures conjunct: t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)",
+      "obligation": "`post_pending` establishes `t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)`",
+      "oracle": "t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `post_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `post_pending`, `t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)` does not hold",
+      "from": "ensures conjunct: t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)",
+      "obligation": "`post_pending` establishes `t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)`",
+      "oracle": "t.debit_account.debits_posted = (old(t.debit_account.debits_posted) + t.amount)",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `post_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `post_pending`, `t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)` does not hold",
+      "from": "ensures conjunct: t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)",
+      "obligation": "`post_pending` establishes `t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)`",
+      "oracle": "t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `post_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `post_pending`, `t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)` does not hold",
+      "from": "ensures conjunct: t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)",
+      "obligation": "`post_pending` establishes `t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)`",
+      "oracle": "t.credit_account.credits_posted = (old(t.credit_account.credits_posted) + t.amount)",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "frame",
+      "construct": "invoke `post_pending`; compare all other observables before and after",
+      "expect": "holds",
+      "falsified_by": "`post_pending` mutates state outside its postcondition",
+      "from": "ensures writes: resolved(...), t.credit_account.credits_pending, t.credit_account.credits_posted, t.debit_account.debits_pending, t.debit_account.debits_posted",
+      "obligation": "`post_pending` changes only resolved(...), t.credit_account.credits_pending, t.credit_account.credits_posted, t.debit_account.debits_pending, t.debit_account.debits_posted",
+      "oracle": "every observable not listed is unchanged",
+      "subject": "Ledger.post_pending"
+    },
+    {
+      "category": "action",
+      "construct": "a pre-state where (Pending in t.flags) and not resolved(t) holds; invoke `void_pending`",
+      "expect": "holds",
+      "falsified_by": "an invocation under the guard that does not produce the ensured state",
+      "from": "requires (Pending in t.flags) and not resolved(t); ensures ((resolved(t) = true) and (t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount))) and (t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount))",
+      "obligation": "under its guard, `void_pending` establishes its full postcondition",
+      "oracle": "((resolved(t) = true) and (t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount))) and (t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount))",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `Pending in t.flags` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`void_pending` proceeds with `Pending in t.flags` false",
+      "from": "guard conjunct: Pending in t.flags",
+      "obligation": "`void_pending` is refused when `Pending in t.flags` is false",
+      "oracle": "`void_pending` does not fire / is rejected",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "precondition",
+      "construct": "a pre-state violating only `not resolved(t)` (every other guard conjunct holds)",
+      "expect": "violated",
+      "falsified_by": "`void_pending` proceeds with `not resolved(t)` false",
+      "from": "guard conjunct: not resolved(t)",
+      "obligation": "`void_pending` is refused when `not resolved(t)` is false",
+      "oracle": "`void_pending` does not fire / is rejected",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "resolve-once",
+      "construct": "invoke `void_pending`, then invoke a resolving action again on the same subject",
+      "expect": "violated",
+      "falsified_by": "a double-resolve is accepted",
+      "from": "guard `not resolved(...)` with ensures `resolved(...) = true`",
+      "obligation": "`void_pending` cannot fire twice on the same subject",
+      "oracle": "the second invocation is refused",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `void_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `void_pending`, `resolved(t) = true` does not hold",
+      "from": "ensures conjunct: resolved(t) = true",
+      "obligation": "`void_pending` establishes `resolved(t) = true`",
+      "oracle": "resolved(t) = true",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `void_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `void_pending`, `t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)` does not hold",
+      "from": "ensures conjunct: t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)",
+      "obligation": "`void_pending` establishes `t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)`",
+      "oracle": "t.debit_account.debits_pending = (old(t.debit_account.debits_pending) - t.amount)",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "postcondition",
+      "construct": "invoke `void_pending` under its guard",
+      "expect": "holds",
+      "falsified_by": "after `void_pending`, `t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)` does not hold",
+      "from": "ensures conjunct: t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)",
+      "obligation": "`void_pending` establishes `t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)`",
+      "oracle": "t.credit_account.credits_pending = (old(t.credit_account.credits_pending) - t.amount)",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "frame",
+      "construct": "invoke `void_pending`; compare all other observables before and after",
+      "expect": "holds",
+      "falsified_by": "`void_pending` mutates state outside its postcondition",
+      "from": "ensures writes: resolved(...), t.credit_account.credits_pending, t.debit_account.debits_pending",
+      "obligation": "`void_pending` changes only resolved(...), t.credit_account.credits_pending, t.debit_account.debits_pending",
+      "oracle": "every observable not listed is unchanged",
+      "subject": "Ledger.void_pending"
+    },
+    {
+      "category": "monitor",
+      "construct": "replay an execution trace through the monitor",
+      "expect": "holds",
+      "falsified_by": "a trace row on which `books_dont_balance` holds",
+      "obligation": "monitored fault `books_dont_balance` never holds over a run",
+      "oracle": "`books_dont_balance` is false on every row",
+      "subject": "Ledger.books_dont_balance"
+    },
+    {
+      "category": "safety",
+      "construct": "explore every action from a well-formed starting state",
+      "expect": "holds",
+      "falsified_by": "an action sequence that reaches `<fault>`",
+      "obligation": "fault `<fault>` is unreachable in every reachable state",
+      "oracle": "no action sequence makes `<fault>` true",
+      "subject": "Ledger.prevent <fault>"
+    },
+    {
+      "category": "mutation",
+      "construct": "delete the guard clause that blocks `<fault>`, then re-check",
+      "expect": "violated",
+      "falsified_by": "`<fault>` stays unreachable after removing a guard, so the guard was dead code",
+      "obligation": "the guard that prevents `<fault>` is load-bearing",
+      "oracle": "`<fault>` becomes reachable, with a concrete witness state",
+      "subject": "Ledger.prevent <fault>"
+    },
+    {
+      "category": "safety",
+      "construct": "explore every action from a well-formed starting state",
+      "expect": "holds",
+      "falsified_by": "an action sequence that reaches `<fault>`",
+      "obligation": "fault `<fault>` is unreachable in every reachable state",
+      "oracle": "no action sequence makes `<fault>` true",
+      "subject": "Ledger.prevent <fault>"
+    },
+    {
+      "category": "mutation",
+      "construct": "delete the guard clause that blocks `<fault>`, then re-check",
+      "expect": "violated",
+      "falsified_by": "`<fault>` stays unreachable after removing a guard, so the guard was dead code",
+      "obligation": "the guard that prevents `<fault>` is load-bearing",
+      "oracle": "`<fault>` becomes reachable, with a concrete witness state",
+      "subject": "Ledger.prevent <fault>"
+    }
+  ]
+}

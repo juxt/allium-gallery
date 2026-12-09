@@ -1,0 +1,20 @@
+-- allium: 4
+--
+-- F-A1 — the REAL requirement a payment-allocation config must meet, which Fineract's validator only
+-- approximates. Fineract checks `size == 12 AND distinct` over a list of parsed allocation types. That is
+-- strictly weaker than the real rule, because an unrecognised rule name is parsed to `null`
+-- (Enums.getIfPresent(...).orNull()) and a null passes as a "distinct value", so 11 real types + 1 null
+-- satisfies size==12 && distinct while silently dropping a bucket.
+--
+-- The real rule is a TOTAL COVER of the closed set of allocation types, with no foreign/absent member.
+-- Two things state it: (1) the TYPE — AllocationType is a closed sort, so there is no null inhabitant to
+-- smuggle in (the stringly-typed parse is what admits one); (2) the INVARIANT total_cover — every member
+-- of the closed set is present. size+distinct over a closed, null-free domain would be equivalent; over a
+-- domain that admits null it is not, and that gap is the bug.
+
+component AllocationConfig
+  entity AllocationType
+  observable state configured(AllocationType) : bool
+
+  invariant total_cover means every t : AllocationType :: configured(t)
+end

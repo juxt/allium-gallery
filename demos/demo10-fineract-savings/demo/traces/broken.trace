@@ -1,0 +1,27 @@
+# BROKEN config: default_transaction_isolation = read committed
+# one row per committed transaction, in order. opening_balance 1000, floor 0.
+# reconciled ledger: running_balance == opening_balance + cumulative_posted, every row.
+period=0 posted=10 running_balance=1010 cumulative_posted=10 opening_balance=1000 floor=0 is_last=0
+period=1 posted=-10 running_balance=990 cumulative_posted=0 opening_balance=1000 floor=0 is_last=0
+period=2 posted=10 running_balance=1010 cumulative_posted=10 opening_balance=1000 floor=0 is_last=0
+period=3 posted=10 running_balance=1010 cumulative_posted=20 opening_balance=1000 floor=0 is_last=0
+period=4 posted=-10 running_balance=990 cumulative_posted=10 opening_balance=1000 floor=0 is_last=0
+period=5 posted=-10 running_balance=990 cumulative_posted=0 opening_balance=1000 floor=0 is_last=0
+period=6 posted=-10 running_balance=1000 cumulative_posted=-10 opening_balance=1000 floor=0 is_last=0
+period=7 posted=-10 running_balance=980 cumulative_posted=-20 opening_balance=1000 floor=0 is_last=0
+period=8 posted=-10 running_balance=1000 cumulative_posted=-30 opening_balance=1000 floor=0 is_last=0
+period=9 posted=10 running_balance=1020 cumulative_posted=-20 opening_balance=1000 floor=0 is_last=0
+period=10 posted=-10 running_balance=980 cumulative_posted=-30 opening_balance=1000 floor=0 is_last=0
+period=11 posted=-10 running_balance=980 cumulative_posted=-40 opening_balance=1000 floor=0 is_last=0
+period=12 posted=-10 running_balance=990 cumulative_posted=-50 opening_balance=1000 floor=0 is_last=0
+period=13 posted=10 running_balance=990 cumulative_posted=-40 opening_balance=1000 floor=0 is_last=0
+period=14 posted=10 running_balance=1030 cumulative_posted=-30 opening_balance=1000 floor=0 is_last=0
+period=15 posted=10 running_balance=1010 cumulative_posted=-20 opening_balance=1000 floor=0 is_last=0
+period=16 posted=-10 running_balance=970 cumulative_posted=-30 opening_balance=1000 floor=0 is_last=0
+period=17 posted=10 running_balance=990 cumulative_posted=-20 opening_balance=1000 floor=0 is_last=0
+period=18 posted=10 running_balance=1000 cumulative_posted=-10 opening_balance=1000 floor=0 is_last=0
+period=19 posted=10 running_balance=1000 cumulative_posted=0 opening_balance=1000 floor=0 is_last=0
+period=20 posted=10 running_balance=1040 cumulative_posted=10 opening_balance=1000 floor=0 is_last=0
+period=21 posted=-10 running_balance=1000 cumulative_posted=0 opening_balance=1000 floor=0 is_last=0
+period=22 posted=-10 running_balance=960 cumulative_posted=-10 opening_balance=1000 floor=0 is_last=0
+period=23 posted=10 running_balance=1000 cumulative_posted=0 opening_balance=1000 floor=0 is_last=1

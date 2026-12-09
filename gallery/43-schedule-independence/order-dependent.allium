@@ -1,0 +1,8 @@
+-- allium: 4
+-- `promote` overwrites tier outright; `bump` increments it. Overwrite and increment do NOT commute: bump-then-
+-- promote loses the bump, promote-then-bump keeps it. `allium analyse` refutes convergence with a witness.
+component Account
+  observable state tier : Number
+  action bump ensures tier = old(tier) + 1
+  action promote ensures tier = 5
+end

@@ -1,0 +1,20 @@
+-- allium: 4
+-- ONE spec, both modalities. `allium analyse` PROVES at design time which invariants concurrency can break
+-- (the coordination obligations); `allium monitor` CHECKS a real execution against exactly those. The design-time
+-- plan and the runtime verdict are two readings of the same obligations — the mission in one artifact.
+--
+-- `limit` is an observable here (not a `given`) so a trace can carry it. Coupling is still parent(a): two draws
+-- on sibling accounts share drawn(parent(a)).
+component OverdraftPool
+  entity Account
+  entity Parent
+  given parent(Account) : Parent
+  observable state limit(Parent) : Number
+  observable state drawn(Parent) : Number
+  observable state balance(Account) : Number
+  invariant within_limit means every p : Parent :: drawn(p) <= limit(p)
+  invariant solvent means every a : Account :: balance(a) >= 0
+  action draw(a : Account)
+    requires drawn(parent(a)) + 1 <= limit(parent(a)) and balance(a) >= 1
+    ensures  drawn(parent(a)) = old(drawn(parent(a))) + 1 and balance(a) = old(balance(a)) - 1
+end

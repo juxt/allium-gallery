@@ -1,0 +1,28 @@
+-- allium: 4
+-- Same leader election as fixed.allium, with ONE thing removed: the id-injectivity axiom.
+-- BUG: nothing says distinct nodes carry distinct ids. So two different nodes can share the maximal id,
+-- each passes the `elect` guard, and both become leader. The checker finds it: `elect` can reach
+-- two_leaders even with leader_has_max, because without injectivity two nodes can tie for the top id.
+-- Restore `axiom idn_inj` to fix it — that is the fact that makes at-most-one-leader hold.
+component Election
+  entity Node
+  entity Id
+
+  given idn(Node) : Id
+  given le(Id, Id) : bool
+
+  axiom le_refl  means every x : Id :: le(x, x)
+  axiom le_trans means every x : Id :: every y : Id :: every z : Id :: (le(x, y) and le(y, z)) implies le(x, z)
+  axiom le_anti  means every x : Id :: every y : Id :: (le(x, y) and le(y, x)) implies x = y
+  axiom le_total means every x : Id :: every y : Id :: le(x, y) or le(y, x)
+  -- MISSING: axiom idn_inj (distinct nodes carry distinct ids)
+
+  observable state leader(Node) : bool
+
+  fault two_leaders(x : Node, y : Node) means leader(x) and leader(y) and (not (x = y))
+  invariant leader_has_max means every x : Node :: every y : Node :: leader(x) implies le(idn(y), idn(x))
+
+  action elect(x : Node) requires every y : Node :: le(idn(y), idn(x)) ensures leader(x)
+
+  prevent two_leaders by leader_has_max
+end

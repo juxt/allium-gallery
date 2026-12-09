@@ -1,0 +1,22 @@
+-- allium: 4
+-- START HERE. The smallest complete spec: STATE (what you can observe), ACTIONS (the steps that change
+-- it), and an INVARIANT (a rule that must always hold). `allium analyse` proves that no action can move
+-- from a good state to one breaking the rule — the green means "no reachable state violates it", not "the
+-- cases I tried passed".
+--
+-- Here: a booking can be `reserved` (holds a seat) and `paid`. The rule is that you are only charged for a
+-- booking that holds a seat. `reserve` takes a seat; `pay` requires a seat first — so the rule always holds.
+component Booking
+  entity Booking
+  observable state reserved(Booking) : bool
+  observable state paid(Booking) : bool
+
+  invariant paid_needs_seat means paid(b) implies reserved(b)
+
+  action reserve(b : Booking)
+    ensures reserved(b)
+    
+  action pay(b : Booking)
+    requires reserved(b)
+    ensures paid(b)
+end

@@ -1,0 +1,7 @@
+-- allium: 4
+-- VARIANT (malformed-given): a `given` definition body that trails off — the definition does not parse.
+component Box
+  entity Booking
+  observable state paid(Booking) : bool
+  given ready(b : Booking) means paid(b) and
+end

@@ -1,0 +1,19 @@
+# GUARDED run: XFRFUN lock ordering + row locks. Money is conserved; total never moves.
+# One row per committed transfer. 'total' is the sum of every account balance after
+# that transfer; 'conserved_total' is what it must always equal (4000).
+# The monitor checks: total(period) == conserved_total(period) for every row.
+period=0 total=4000 conserved_total=4000
+period=1 total=4000 conserved_total=4000
+period=2 total=4000 conserved_total=4000
+period=3 total=4000 conserved_total=4000
+period=4 total=4000 conserved_total=4000
+period=5 total=4000 conserved_total=4000
+period=6 total=4000 conserved_total=4000
+period=7 total=4000 conserved_total=4000
+period=8 total=4000 conserved_total=4000
+period=9 total=4000 conserved_total=4000
+period=10 total=4000 conserved_total=4000
+period=11 total=4000 conserved_total=4000
+period=12 total=4000 conserved_total=4000
+period=13 total=4000 conserved_total=4000
+period=14 total=4000 conserved_total=4000

@@ -1,0 +1,39 @@
+-- allium: 4
+component LoanSchedule
+  entity Period            -- a repayment period p, ordered 0..n-1 over one loan
+  given disbursed : Money  -- the disbursed principal
+  given annual_rate : Rate -- the nominal annual rate
+
+  observable state instalment(Period) : Money
+  observable state interest(Period) : Money
+  observable state principal(Period) : Money
+  observable state outstanding_start(Period) : Money
+  observable state rate_factor(Period) : Rate
+  observable state is_last(Period) : bool
+
+  -- I1 equal principal
+  invariant equal_principal means every p :: every q :: principal(p) = principal(q)
+
+  -- I2 declining-balance interest
+  invariant interest_on_outstanding means every p ::
+    interest(p) = rate_factor(p) * outstanding_start(p)
+
+  -- I3 30/360 day-count
+  invariant daycount_30_360 means every p :: rate_factor(p) * 360 = annual_rate * 30
+
+  -- I4 instalment split
+  invariant instalment_split means every p :: instalment(p) = principal(p) + interest(p)
+
+  -- I5 balance roll-forward
+  invariant balance_rolls means every p :: every q ::
+    follows(q, p) implies (outstanding_start(q) = outstanding_start(p) - principal(p))
+
+  -- I6 conservation
+  invariant conservation means sum p :: principal(p) = disbursed
+
+  -- I7 termination
+  invariant closes_to_zero means every p ::
+    is_last(p) implies (outstanding_start(p) - principal(p) = 0)
+end
+
+

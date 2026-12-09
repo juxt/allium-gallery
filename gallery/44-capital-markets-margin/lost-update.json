@@ -1,0 +1,4 @@
+{"init":{"exposure(M1)":"0"},"txns":[
+  {"id":"T1","ops":[{"do":{"action":"trade","args":{"m":"M1","notional":"100"}}}]},
+  {"id":"T2","ops":[{"do":{"action":"trade","args":{"m":"M1","notional":"100"}}},{"read":{"key":"exposure(M1)","value":"100"}}]}
+]}

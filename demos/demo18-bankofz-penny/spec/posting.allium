@@ -1,0 +1,35 @@
+-- allium: 4
+--
+-- F4 — the penny bug: money enters through an IEEE double and truncates.
+--
+-- Bank of Z parses every deposit/withdraw/transfer amount into a COMP-2 (binary
+-- double) then MOVEs it into S9(10)V99 with no ROUNDED, truncating toward zero.
+-- There is NOT ONE `ROUNDED` clause and NOT ONE `ON SIZE ERROR` handler in the
+-- whole CICS COBOL tree, so every amount truncates and every overflow is silent.
+--   BNK1CRA.cbl:72   01 WS-AMOUNT-AS-FLOAT COMP-2.
+--   BNK1CRA.cbl:1133 COMPUTE WS-AMOUNT-AS-FLOAT = FUNCTION NUMVAL(...)
+--   BNK1CRA.cbl:498  MOVE WS-AMOUNT-AS-FLOAT TO SUBPGM-AMT   (SUBPGM-AMT PIC S9(10)V99)
+-- (CICS entry path only; the IMS path IBTRAN parses straight to COMP-3 packed decimal.)
+--
+-- Observables per posting:
+--   entered    the amount the customer typed (true decimal intent)
+--   reference  what the mainframe stored  (the SYSTEM OF RECORD: double-then-truncate)
+--   posted     what a candidate implementation stored
+
+component Posting
+  entity Post
+  observable state entered(Post)   : Money
+  observable state reference(Post) : Money
+  observable state posted(Post)    : Money
+
+  -- THE LATENT DEFECT: does the system of record equal what was entered?
+  -- Fails on ~6% of ordinary two-decimal inputs — the mainframe posts a penny low.
+  invariant record_matches_entered means every p ::
+    reference(p) = entered(p)
+
+  -- THE MODERNISATION OBLIGATION: a replacement must post what the system of record
+  -- posts. A "correct" port that rounds properly DIVERGES from production by a penny,
+  -- silently, on 6% of inputs — which is what breaks reconciliation against the old system.
+  invariant port_matches_record means every p ::
+    posted(p) = reference(p)
+end

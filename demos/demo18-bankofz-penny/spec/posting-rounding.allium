@@ -1,0 +1,15 @@
+-- allium: 4
+-- The penny bug, expressed as a rounding DECISION rather than "match the system of record".
+-- The business decides rounding must never cost the customer: store at least what they entered,
+-- and no more than a cent above it. Truncation toward zero (the mainframe's behaviour) stores a
+-- penny LESS than entered on ~6% of inputs, which this forbids. "Nearest cent", "half-even",
+-- "always round down" are all defensible choices with winners and losers -- that's why it's a
+-- human decision, not a fact.
+component Posting
+  entity Post
+  observable state entered(Post) : Money   -- what the customer typed (true intent)
+  observable state stored(Post)  : Money   -- what we persist
+
+  invariant rounds_in_customers_favour means every p ::
+    stored(p) >= entered(p) and stored(p) - entered(p) < 0.01
+end

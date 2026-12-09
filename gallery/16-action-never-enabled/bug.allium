@@ -1,0 +1,15 @@
+-- allium: 4
+-- BUG: `settle` requires `paid`, and `init` says a booking starts NOT paid — but no action ever sets
+-- `paid`. So `paid` can never become true, and `settle` can never run: a dead action. (Contrast: with no
+-- `init` constraining `paid`, the checker would read `paid` as a free external input and settle would be
+-- enabled. Pinning it in `init` declares `paid` as this component's own state — and then the gap shows.)
+component Box
+  entity Booking
+  observable state paid(Booking) : bool
+  observable state settled(Booking) : bool
+  init means (not paid(b)) and (not settled(b))
+  invariant paid_before_settle means settled(b) implies paid(b)
+  action settle(b : Booking)
+    requires paid(b)
+    ensures settled(b)
+end

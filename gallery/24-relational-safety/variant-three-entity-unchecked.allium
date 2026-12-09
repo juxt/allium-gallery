@@ -1,0 +1,11 @@
+-- allium: 4
+-- HONEST LIMIT: a THREE-entity relational invariant (transitivity of a reachability relation) is beyond
+-- the two-entity fragment the checker discharges. Rather than a silent green, `analyse` reports it NOT
+-- preservation-checked — the >2-entity discharge (EPR) is a frontier, and the tool says so.
+component Graph
+  entity Node
+  observable state edge(Node, Node) : bool
+  invariant transitive means every a : Node :: every b : Node :: every c : Node :: (edge(a,b) and edge(b,c)) implies edge(a,c)
+  action link(a : Node, b : Node)
+    ensures edge(a, b)
+end

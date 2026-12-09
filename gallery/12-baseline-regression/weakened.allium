@@ -1,0 +1,10 @@
+-- allium: 4
+-- BUG: an edit quietly weakened the promise — now it only refunds when ALSO flagged, a strictly
+-- smaller promise. Every reachability check stays green; only a comparison to the baseline sees the loss.
+component Box
+  entity Booking
+  observable state cancelled(Booking) : bool
+  observable state refunded(Booking) : bool
+  observable state flagged(Booking) : bool
+  guarantee refund_on_cancel means (cancelled(b) and flagged(b)) implies refunded(b)
+end

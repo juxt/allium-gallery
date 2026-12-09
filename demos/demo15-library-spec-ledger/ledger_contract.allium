@@ -1,0 +1,16 @@
+-- allium: 4
+-- LIBRARY SPEC for a double-entry ledger service (the dependency).
+--
+-- The ledger accepts a transaction only if it BALANCES: the money debited from some
+-- accounts equals the money credited to others, so no transaction ever creates or destroys
+-- money. This conservation law is the invariant at the heart of every accounting system,
+-- and it is the ledger's, not yours -- you post transactions through its API and it holds
+-- you to it.
+--   balanced -- every transaction's total debits equal its total credits.
+contract Ledger
+  entity Transaction
+  observable state debits(Transaction) : Money
+  observable state credits(Transaction) : Money
+
+  expects balanced means debits(t) = credits(t)
+end

@@ -1,0 +1,27 @@
+-- allium: 4
+-- Design-time consistency, and a lesson in what the frame-based analysis reads and does NOT read.
+--
+-- Each `go_off` reads ANOTHER doctor's on_call and writes its own. Two go_offs on different doctors each read
+-- what the other writes — a crossing read/write — so `allium analyse` flags WRITE SKEW as possible. Same
+-- shape as a shared overdraft across sub-accounts (gallery 37).
+--
+-- Faithfulness notes, prompted by reading it closely:
+--   * `other(d)` is a DIFFERENT doctor — stated by `others_differ` below, not assumed. (A total function with
+--     other(d) != d also forces the domain to hold at least two doctors, so we never bound cardinality
+--     directly — we get it as a consequence.)
+--   * `coverage` reads "at LEAST one doctor is on call" (`some` = there exists), the never-drop-to-zero rule.
+--   * `allium analyse` now reads invariant FOOTPRINTS too: it reports that the go_off conflict can put
+--     `coverage` AT RISK, because the conflict writes `on_call` and `coverage` reads it. That is the
+--     structural step of invariant-confluence (a conflict touching no invariant's state is benign). It does
+--     NOT yet decide whether a concurrent merge ACTUALLY violates coverage (both doctors off -> zero) — that
+--     precise, semantic check is the remaining part of task #56. The axiom itself is not consulted.
+component OnCall
+  entity Doctor
+  observable state on_call(Doctor) : bool
+  given other(Doctor) : Doctor
+  axiom others_differ means every d : Doctor :: not (other(d) = d)
+  invariant coverage means some d : Doctor :: on_call(d)
+  action go_off(d : Doctor)
+    requires on_call(other(d))
+    ensures  not on_call(d)
+end

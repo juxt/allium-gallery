@@ -1,0 +1,13 @@
+Allium Gallery
+
+This repository includes excerpts of third-party code, each under its own licence:
+
+- Apache Fineract (demos/demo10, demo11, demo21, demo22): Apache License 2.0,
+  Copyright The Apache Software Foundation. https://github.com/apache/fineract
+- IBM Bank of Z (demos/demo9, demo17 to demo20): Apache License 2.0,
+  Copyright IBM Corp. https://github.com/IBM/Bank-of-Z
+- tla2tools.jar (demos/demo1-bank-account): MIT License,
+  Copyright Microsoft Corporation and contributors. https://github.com/tlaplus/tlaplus
+
+TigerBeetle's documented invariants (demos/demo8) are transcribed into Allium, not copied as code.
+https://github.com/tigerbeetle/tigerbeetle

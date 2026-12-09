@@ -1,0 +1,7 @@
+-- allium: 4
+-- BUG: the invariant mentions `refunded`, which was never declared as an observable.
+component Box
+  entity Booking
+  observable state cancelled(Booking) : bool
+  invariant refund_on_cancel means cancelled(b) implies refunded(b)
+end

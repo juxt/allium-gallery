@@ -1,0 +1,21 @@
+-- allium: 4
+-- The same component as overdraft-coupled.allium, plus ONE axiom: each parent has at most one account. That
+-- removes the sharing — no two distinct accounts can land on the same parent — and with it the coordination
+-- requirement. `draw ∥ draw vs within_limit` now proves I-CONFLUENT.
+--
+-- This is the control that answers "does the Account parameter link the accounts?". It does not. Take the exact
+-- same actions and the exact same invariant, forbid only the SHARING, and the verdict flips to safe. The
+-- coupling lived in `drawn(parent(a))` being shared, never in the parameter.
+component OverdraftPool
+  entity Account
+  entity Parent
+  given parent(Account) : Parent
+  given limit(Parent) : Number
+  axiom one_account_per_parent means every a : Account :: every b : Account :: (parent(a) = parent(b)) implies (a = b)
+  observable state drawn(Parent) : Number
+  observable state balance(Account) : Number
+  invariant within_limit means every p : Parent :: drawn(p) <= limit(p)
+  action draw(a : Account)
+    requires drawn(parent(a)) + 1 <= limit(parent(a))
+    ensures  drawn(parent(a)) = old(drawn(parent(a))) + 1
+end

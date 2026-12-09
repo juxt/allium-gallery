@@ -1,0 +1,18 @@
+-- allium: 4
+-- Impedance mismatch. The consumer CLAIMS to honour the gateway's obligation (it declares the same
+-- invariant). But a later feature, "if the customer edits their cart after a timeout, resubmit with the
+-- updated amount", adds an action that submits under the seen key with a mismatched amount. The engineer
+-- assumed the gateway applies the new amount or rejects it; against THIS gateway it is silently ignored
+-- and the original amount stands, charging the wrong figure. The consumer's own mock/tests pass; only the
+-- gateway's real contract (this library spec) catches it. The checker refuses, naming the action.
+use "payment_gateway.allium" as gw
+component PaymentService satisfies (g : gw/PaymentGateway)
+  entity Charge
+  observable state submitted(Charge) : bool
+  observable state amount_matches_key(Charge) : bool
+  invariant amount_stable_per_key means submitted(c) implies amount_matches_key(c)
+  action submit(c : Charge)
+    ensures submitted(c) and amount_matches_key(c)
+  action resubmit_with_new_amount(c : Charge)
+    ensures submitted(c) and not amount_matches_key(c)
+end

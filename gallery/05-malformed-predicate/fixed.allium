@@ -1,0 +1,8 @@
+-- allium: 4
+-- FIX: complete the predicate.
+component Box
+  entity Booking
+  observable state paid(Booking) : bool
+  observable state reserved(Booking) : bool
+  invariant ok means paid(b) and reserved(b)
+end

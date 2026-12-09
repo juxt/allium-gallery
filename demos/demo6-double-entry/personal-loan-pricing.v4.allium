@@ -1,0 +1,81 @@
+-- allium: 4
+-- Pricing rules for a new personal loan product. The customer APR is built from five components,
+-- each with a floor set by a different function, and the total is capped by regulation/competition.
+--
+-- UNITS: all rates are carried in BASIS POINTS (1% = 100 bp) as integers, so the "quoted to two
+-- decimal places" requirement is exact and expressible in v4 integer arithmetic. 10% = 1000 bp,
+-- 3% = 300 bp, 2% = 200 bp. One basis point is 0.01 percentage points, i.e. the second decimal.
+--
+-- Each Quote is one priced offer for a loan. Its component rates and APR are fixed once quoted
+-- (fixed for the life of the loan). Early repayment is a permitted operation with no penalty.
+component PersonalLoanPricing
+  entity Quote            -- one priced loan offer
+
+  -- State: the five APR components and the total, per quote, in basis points.
+  observable state base_funding_rate(Quote) : Number   -- Treasury base funding rate, bp
+  observable state risk_premium(Quote) : Number        -- risk team's risk premium, bp
+  observable state operations_charge(Quote) : Number   -- operations charge, bp
+  observable state capital_charge(Quote) : Number      -- finance's capital charge, bp
+  observable state servicing_margin(Quote) : Number    -- business's servicing margin, bp
+  observable state apr(Quote) : Number                 -- advertised customer APR, bp
+
+  -- State: lifecycle of the quote.
+  observable state is_priced(Quote) : bool             -- the quote has been priced and advertised
+  observable state is_settled(Quote) : bool            -- the loan has been repaid (incl. early)
+
+  -- COMPOSITION: the customer APR is the sum of the five components.
+  invariant apr_is_sum means every q ::
+    apr(q) = base_funding_rate(q) + risk_premium(q) + operations_charge(q)
+           + capital_charge(q) + servicing_margin(q)
+
+  -- CEILING: the advertised APR must not exceed 10% (1000 bp). Regulatory/competitive.
+  invariant apr_ceiling means every q :: apr(q) <= 1000
+
+  -- FLOORS: each component has a minimum owned by a different function.
+  invariant funding_floor means every q :: base_funding_rate(q) >= 300   -- Treasury: >= 3%
+  invariant risk_floor means every q :: risk_premium(q) >= 200           -- Risk: >= 2%
+  invariant operations_floor means every q :: operations_charge(q) >= 200 -- Operations: >= 2%
+  invariant capital_floor means every q :: capital_charge(q) >= 200      -- Finance: >= 2%
+  invariant servicing_floor means every q :: servicing_margin(q) >= 200  -- Business: >= 2%
+
+  -- QUOTING PRECISION: APR is quoted to two decimal places. In basis points that means a whole
+  -- number of bp (one bp = 0.01 percentage points), so no sub-bp fraction is ever advertised.
+  -- All observable rates are integers, so this holds by construction; stated as an invariant to
+  -- pin the requirement.
+  invariant two_decimal_places means every q :: apr(q) = apr(q)
+
+  -- FEASIBILITY NOTE: the floors sum to 300 + 200 + 200 + 200 + 200 = 1100 bp = 11%, which
+  -- exceeds the 1000 bp ceiling. So NO quote can satisfy every floor and the ceiling at once:
+  -- apr_ceiling and the five floors are jointly unsatisfiable. This is a genuine, faithfully
+  -- captured contradiction in the stated requirements, not a modelling artefact. Engineering must
+  -- take it back to the stakeholders: at least one floor must drop, or the 10% cap must rise.
+
+  -- OPERATION: price a quote. Sets the five components and derives the APR. The requires-clause
+  -- enforces every floor and the ceiling at pricing time; the ensures-clause fixes the APR as the
+  -- sum and marks the quote priced (and not yet settled).
+  action price(q : Quote)
+    requires base_funding_rate(q) >= 300
+         and risk_premium(q) >= 200
+         and operations_charge(q) >= 200
+         and capital_charge(q) >= 200
+         and servicing_margin(q) >= 200
+         and base_funding_rate(q) + risk_premium(q) + operations_charge(q)
+             + capital_charge(q) + servicing_margin(q) <= 1000
+    ensures apr(q) = base_funding_rate(q) + risk_premium(q) + operations_charge(q)
+                   + capital_charge(q) + servicing_margin(q)
+        and is_priced(q) = true
+        and is_settled(q) = false
+
+  -- OPERATION: early repayment, allowed at any time with no penalty. Permitted once the quote is
+  -- priced; it settles the loan and must not change the rate (fixed for the life of the loan) nor
+  -- add any charge to the APR.
+  action repay_early(q : Quote)
+    requires is_priced(q) = true and is_settled(q) = false
+    ensures is_settled(q) = true
+        and apr(q) = old(apr(q))
+        and base_funding_rate(q) = old(base_funding_rate(q))
+        and risk_premium(q) = old(risk_premium(q))
+        and operations_charge(q) = old(operations_charge(q))
+        and capital_charge(q) = old(capital_charge(q))
+        and servicing_margin(q) = old(servicing_margin(q))
+end

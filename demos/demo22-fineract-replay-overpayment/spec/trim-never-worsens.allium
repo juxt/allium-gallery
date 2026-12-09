@@ -1,0 +1,41 @@
+-- allium: 4
+-- demo22, the metamorphic trim relation: removing a charged-back payment can only help the customer.
+--
+-- Take any run of a loan and any payment in it that was later charged back. Build a TRIMMED run by
+-- deleting BOTH that payment and its chargeback from the history. Replay both. The customer's net
+-- balance after the FULL run -- net of the fee charged for that chargeback itself -- must never exceed
+-- the balance after the TRIMMED run. The full run must never come out WORSE for the customer than the
+-- run with the whole episode removed. The replay bug breaks this: reinstate an overpayment as fresh
+-- principal and the customer owes money on a payment-and-chargeback pair that, removed entirely, left
+-- them square.
+--
+-- Three design choices, mirroring money-follows-net.allium:
+--
+--   1. NET balance, not principal. A product may reinstate a charged-back payment entirely as
+--      principal even when part of it originally paid interest. Comparing total owed -- principal plus
+--      interest plus fees minus credit -- means that split cannot hide the duplication. owed goes
+--      negative when the account is in credit.
+--   2. <= , not = . Depending on how interest is recalculated the trim can leave the customer slightly
+--      better off, so equality is too strong. The requirement only forbids the full run being worse.
+--   3. "In any order." Each comparison pairs two runs identical apart from one payment and its
+--      chargeback; it holds whatever sequence the simulation generated. It does NOT claim balances are
+--      order-independent -- they are not, interest depends on timing -- only that trimming one
+--      charged-back episode never worsens the customer's position.
+--
+-- Pairing. The monitor's event world ranges `every a :: every b ::` over the DISTINCT entities in the
+-- trace, so the "b is the trim of a" relation is carried as a numeric key, not an entity reference:
+-- each Run has an id, and trimmed_of(a) names the id of the run that a trims. The antecedent fires only
+-- when trimmed_of(a) = id(b) -- i.e. b really is a's trimmed counterpart -- so every other pair of runs
+-- passes vacuously. (An entity-valued trimmed_of(Run) : Run parses, but a bound variable b is an entity
+-- identity while a trace column reads as a string value, so the two never compare equal in the monitor;
+-- the numeric key is what the tooling actually pairs on.)
+component LoanTrim
+  entity Run
+  observable state id(Run)             : Number   -- identifies this run within the trace
+  observable state trimmed_of(Run)     : Number   -- the id of the run this one trims (absent on a full run)
+  observable state owed(Run)           : Number   -- net balance: principal + interest + fees - credit (negative = in credit)
+  observable state chargeback_fee(Run) : Number   -- fee charged for the chargeback that the trim removes
+
+  invariant trim_never_worsens means every a : Run :: every b : Run ::
+    (trimmed_of(a) = id(b)) implies (owed(a) - chargeback_fee(a) <= owed(b))
+end

@@ -1,0 +1,2 @@
+# captured from the real AbstractLoanRepaymentScheduleTransactionProcessor.processCreditTransaction
+period=0 amount=300 is_chargeback=true overpaid_before=300 principal_created=0.00

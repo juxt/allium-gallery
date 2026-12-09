@@ -1,0 +1,8 @@
+-- allium: 4
+-- FIX: a coherent band (0..100) that some balance can satisfy.
+component Box
+  entity Account
+  observable state balance(Account) : Number
+  invariant floor means balance(a) >= 0
+  invariant ceiling means balance(a) <= 100
+end

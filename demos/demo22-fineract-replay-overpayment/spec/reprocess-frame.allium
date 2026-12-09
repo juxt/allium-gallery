@@ -1,0 +1,22 @@
+-- allium: 4
+-- F-A2 as a guarded action. Reprocess replays a loan's history after a reversal to re-derive the
+-- schedule. Declaring what it is FOR -- bump the schedule, clear the flag -- is enough: `plan` then
+-- generates the frame obligation ("and no more"), which forbids reprocess from touching the
+-- customer's money. The real processor zeroes the overpaid credit on the replay path, so it
+-- FALSIFIES that generated obligation. We never had to write a conservation law; declaring the
+-- action's purpose generated the protection for free.
+
+component LoanReprocessing
+
+  entity Loan
+  observable state reversal_pending(Loan) : bool     -- a reversal/backdate is waiting to be replayed
+  observable state schedule_version(Loan) : Nat      -- bumped when the schedule is re-derived
+  observable state overpaid_credit(Loan)  : Number   -- money the customer has paid ahead
+  observable state principal_owed(Loan)   : Number   -- money the customer still owes
+
+  action reprocess(l : Loan)
+    requires reversal_pending(l)                                     -- PRECONDITION: only when there is something to replay
+    ensures  schedule_version(l) = old(schedule_version(l)) + 1      -- POSTCONDITION: the schedule is re-derived
+         and reversal_pending(l) = false                            --               and the reversal is consumed
+                                                                    -- FRAME (generated): overpaid_credit and principal_owed untouched
+end

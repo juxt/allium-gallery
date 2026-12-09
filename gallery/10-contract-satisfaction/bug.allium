@@ -1,0 +1,14 @@
+-- allium: 4
+-- BUG: this reseller can `settle` a booking without payment — its `settle` does not require `paid`,
+-- so it breaks the venue's obligation. (`pay` is what makes a booking paid.)
+use "venue.allium" as venue
+component Reseller satisfies (v : venue/Venue)
+  entity Booking
+  observable state settles(Booking) : bool
+  observable state paid(Booking) : bool
+  invariant paid_before_settle means settles(b) implies paid(b)
+  action pay(b : Booking)
+    ensures paid(b)
+  action settle(b : Booking)
+    ensures settles(b)
+end

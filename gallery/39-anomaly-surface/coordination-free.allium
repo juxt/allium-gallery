@@ -1,0 +1,16 @@
+-- allium: 4
+-- Design-time consistency. `allium analyse` reads the FRAMES and reports whether any two actions can
+-- conflict across DISTINCT keys. Here credit and debit each touch only their own account's balance, so two
+-- operations on different accounts never conflict: the spec is serializable by construction and safe to run
+-- coordination-free. (Two operations on the SAME account still need ordinary per-key ordering — not a
+-- cross-key anomaly.) No runtime trace needed; this is read straight off the frames.
+component Bank
+  entity Account
+  observable state balance(Account) : Number
+  action credit(a : Account, amt : Number)
+    requires amt > 0
+    ensures  balance(a) = old(balance(a)) + amt
+  action debit(a : Account, amt : Number)
+    requires amt > 0 and balance(a) >= amt
+    ensures  balance(a) = old(balance(a)) - amt
+end

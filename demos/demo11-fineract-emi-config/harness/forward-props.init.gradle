@@ -1,0 +1,10 @@
+// Gradle init script: forward the allium demo system properties to the test JVM, and make them
+// task inputs so changing them re-runs the test. Used by generate-traces.sh so it works against a
+// clean Fineract checkout without editing its build files.
+allprojects {
+    tasks.withType(Test).configureEach {
+        ['allium.diy', 'allium.trace.out'].each { k ->
+            if (System.getProperty(k) != null) { systemProperty(k, System.getProperty(k)) }
+        }
+    }
+}

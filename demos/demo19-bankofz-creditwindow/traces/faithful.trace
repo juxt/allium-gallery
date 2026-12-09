@@ -1,0 +1,9 @@
+# faithful: one row per create-customer attempt.
+# responders = agencies replying within the 3s window; total_score = their sum;
+# stored_score = this implementation's credit score; created = was the customer made.
+period=0 responders=5 total_score=2500 stored_score=500 created=true
+period=1 responders=3 total_score=1950 stored_score=650 created=true
+period=2 responders=2 total_score=1100 stored_score=550 created=true
+period=3 responders=2 total_score=803 stored_score=401 created=true
+period=4 responders=1 total_score=900 stored_score=900 created=true
+period=5 responders=0 total_score=0 stored_score=0 created=false

@@ -1,0 +1,105 @@
+{
+  "language_version": 4,
+  "obligations": [
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p :: ...",
+      "obligation": "`record_matches_entered` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "Posting.record_matches_entered"
+    },
+    {
+      "category": "safety",
+      "construct": "a state satisfying reference(p) = entered(p)",
+      "expect": "holds",
+      "falsified_by": "the two sides disagree in a reachable state",
+      "from": "record_matches_entered: reference(p) = entered(p)  [equality]",
+      "obligation": "`record_matches_entered` holds: reference(p) = entered(p)",
+      "oracle": "reference(p) = entered(p)",
+      "subject": "Posting.record_matches_entered"
+    },
+    {
+      "category": "mutation",
+      "construct": "perturb entered(p) by one minor unit",
+      "expect": "violated",
+      "falsified_by": "an implementation that lets entered(p) drift from reference(p) still passes",
+      "from": "record_matches_entered: reference(p) = entered(p)  [equality]",
+      "obligation": "`record_matches_entered` is violated by an off-by-ε entered(p)",
+      "oracle": "reference(p) = entered(p)",
+      "subject": "Posting.record_matches_entered"
+    },
+    {
+      "category": "value-class",
+      "construct": "sample each value class below",
+      "expect": "holds",
+      "falsified_by": "a value class the implementation mishandles (e.g. amounts with no exact binary representation)",
+      "from": "record_matches_entered: reference(p) = entered(p)  [equality]",
+      "obligation": "`record_matches_entered` holds across the input value classes of entered, reference",
+      "oracle": "reference(p) = entered(p)",
+      "subject": "Posting.record_matches_entered",
+      "vary": [
+        "entered: positive",
+        "entered: negative",
+        "entered: zero",
+        "entered: 2-dp values with no exact binary form (rounding-sensitive)",
+        "reference: positive",
+        "reference: negative",
+        "reference: zero",
+        "reference: 2-dp values with no exact binary form (rounding-sensitive)"
+      ]
+    },
+    {
+      "category": "vacuity",
+      "construct": "a trace/state with at least one element (non-empty population)",
+      "expect": "holds",
+      "falsified_by": "an empty population passes trivially, so a do-nothing implementation stays green",
+      "from": "every p :: ...",
+      "obligation": "`port_matches_record` is checked against a non-empty population, not vacuously true",
+      "oracle": "the quantified body is evaluated at least once (population >= 1)",
+      "subject": "Posting.port_matches_record"
+    },
+    {
+      "category": "safety",
+      "construct": "a state satisfying posted(p) = reference(p)",
+      "expect": "holds",
+      "falsified_by": "the two sides disagree in a reachable state",
+      "from": "port_matches_record: posted(p) = reference(p)  [equality]",
+      "obligation": "`port_matches_record` holds: posted(p) = reference(p)",
+      "oracle": "posted(p) = reference(p)",
+      "subject": "Posting.port_matches_record"
+    },
+    {
+      "category": "mutation",
+      "construct": "perturb reference(p) by one minor unit",
+      "expect": "violated",
+      "falsified_by": "an implementation that lets reference(p) drift from posted(p) still passes",
+      "from": "port_matches_record: posted(p) = reference(p)  [equality]",
+      "obligation": "`port_matches_record` is violated by an off-by-ε reference(p)",
+      "oracle": "posted(p) = reference(p)",
+      "subject": "Posting.port_matches_record"
+    },
+    {
+      "category": "value-class",
+      "construct": "sample each value class below",
+      "expect": "holds",
+      "falsified_by": "a value class the implementation mishandles (e.g. amounts with no exact binary representation)",
+      "from": "port_matches_record: posted(p) = reference(p)  [equality]",
+      "obligation": "`port_matches_record` holds across the input value classes of posted, reference",
+      "oracle": "posted(p) = reference(p)",
+      "subject": "Posting.port_matches_record",
+      "vary": [
+        "posted: positive",
+        "posted: negative",
+        "posted: zero",
+        "posted: 2-dp values with no exact binary form (rounding-sensitive)",
+        "reference: positive",
+        "reference: negative",
+        "reference: zero",
+        "reference: 2-dp values with no exact binary form (rounding-sensitive)"
+      ]
+    }
+  ]
+}

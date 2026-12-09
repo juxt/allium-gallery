@@ -1,0 +1,6 @@
+# transfer path: NO funds check. One row per COMMITTED debit.
+# column keys map to the spec observables: amount, avail_before, avail_after.
+period=0 route=transfer amount=100 avail_before=500 avail_after=400
+period=1 route=transfer amount=250 avail_before=400 avail_after=150
+period=2 route=transfer amount=150 avail_before=150 avail_after=0
+period=3 route=transfer amount=300 avail_before=0 avail_after=-300

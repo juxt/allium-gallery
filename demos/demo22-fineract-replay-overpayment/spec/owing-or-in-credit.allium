@@ -1,0 +1,21 @@
+-- allium: 4
+-- demo22, the catch: on one loan you are either owing or in credit, never both.
+--
+-- The OBVIOUS conservation law -- the net books balance -- is necessary but BLIND to the replay bug:
+-- the bug reinstates debt while leaving the already-spent credit standing, so owed and credit rise
+-- together and the net still balances. The money is duplicated in the GROSS position -- the customer
+-- both owes the reinstated debt and is still owed the credit they spent. The law that catches it is
+-- mutual exclusion: you cannot be on both sides of the ledger at once.
+component LoanLedger
+  entity State
+  observable state principal(State) : Number   -- advanced at drawdown
+  observable state net_paid(State)  : Number   -- payments less chargebacks
+  observable state owed(State)      : Number   -- principal still owed
+  observable state credit(State)    : Number   -- overpaid money owed back to the customer
+
+  -- necessary, but passes the bug: net balances while gross is duplicated
+  invariant books_balance means every s : State :: owed(s) - credit(s) = principal(s) - net_paid(s)
+
+  -- the real catch: never owing and in credit at the same time
+  invariant owing_or_in_credit_never_both means every s : State :: owed(s) * credit(s) = 0
+end

@@ -1,0 +1,12 @@
+-- allium: 4
+-- FIX: give `cancelled` a way to be reached (an action), so every state is live.
+component Box
+  entity Booking
+  observable state pc(Booking) : { initial active | terminal done | terminal cancelled }
+  action finish(b : Booking)
+    requires pc(b) = active
+    ensures pc(b) = done
+  action cancel(b : Booking)
+    requires pc(b) = active
+    ensures pc(b) = cancelled
+end

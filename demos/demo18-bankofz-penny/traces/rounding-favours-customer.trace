@@ -1,0 +1,10 @@
+# rounding-favours-customer: a correct implementation that never costs the customer.
+# entered = what the customer typed; stored = what we persist (stored = entered here,
+# which satisfies stored >= entered and stored - entered < 0.01). Same inputs as
+# rounding-truncates.trace, so the contrast is exactly the rounding decision.
+period=0 entered=0.25 stored=0.25
+period=1 entered=0.29 stored=0.29
+period=2 entered=0.57 stored=0.57
+period=3 entered=1.00 stored=1.00
+period=4 entered=1.15 stored=1.15
+period=5 entered=19.99 stored=19.99

@@ -1,0 +1,11 @@
+-- allium: 4
+-- VARIANT: an objective's `measure` must strictly decrease towards the goal (a ranking). Here `remaining`
+-- can INCREASE under `restock`, so it cannot witness progress — the objective is ill-formed.
+component Box
+  entity Event
+  observable state remaining(Event) : Number
+  invariant nn means remaining(e) >= 0
+  action sell(e : Event) requires remaining(e) >= 1 ensures remaining(e) = old(remaining(e)) - 1
+  action restock(e : Event) ensures remaining(e) = old(remaining(e)) + 1
+  objective drain within 10 measure remaining decreasing
+end

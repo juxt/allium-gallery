@@ -1,0 +1,39 @@
+-- allium: 4
+--
+-- F3 — account-number allocation, the ATOMIC (ENQ-guarded) version.
+--
+-- CREACC allocates a new account number by a read-increment-write of a DB2 CONTROL row, wrapped in
+-- EXEC CICS ENQ / DEQ on a per-sort-code name and held across the write. Modelled RELATIONALLY: the
+-- number is an abstract `Ticket` sort (not an integer), `used(Ticket)` is the counter's commit frontier,
+-- and `assigned(Allocation, Ticket)` records which number each account creation got. Modelling the key
+-- as an abstract sort (the Ivy technique) keeps uniqueness in the EPR fragment, where `analyse` can prove
+-- it; modelling it as a `Number` would drag it into the single-entity arithmetic tier, which cannot.
+--
+-- ATOMIC: allocate takes an unused ticket and marks it used in ONE action — the ENQ held across the
+-- read and the write. `analyse` discharges `prevent duplicate` inductively: no two accounts share a number.
+
+component Allocator
+  entity Allocation
+  entity Ticket
+
+  observable state assigned(Allocation, Ticket) : bool
+  observable state used(Ticket) : bool
+
+  -- the corruption we must rule out: two distinct account creations assigned the same number.
+  fault duplicate(a1 : Allocation, a2 : Allocation) means
+    (not (a1 = a2)) and (some t : Ticket :: assigned(a1, t) and assigned(a2, t))
+
+  -- the guard invariant: any number that has been handed out is marked used.
+  invariant assigned_is_used means every a : Allocation :: every t : Ticket ::
+    assigned(a, t) implies used(t)
+
+  init (every a : Allocation :: every t : Ticket :: not assigned(a, t))
+   and (every t : Ticket :: not used(t))
+
+  -- allocate: atomically take an unused number and mark it used (the ENQ held across read + write).
+  action allocate(a : Allocation, t : Ticket)
+    requires (not used(t)) and (not (some u : Ticket :: assigned(a, u)))
+    ensures assigned(a, t) and used(t)
+
+  prevent duplicate by assigned_is_used
+end

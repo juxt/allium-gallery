@@ -1,0 +1,8 @@
+-- allium: 4
+-- BUG: two rules that can never both hold — every booking must be both confirmed and not confirmed.
+component Box
+  entity Booking
+  observable state confirmed(Booking) : bool
+  invariant always_confirmed means confirmed(b)
+  invariant never_confirmed means not confirmed(b)
+end

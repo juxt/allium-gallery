@@ -1,0 +1,18 @@
+-- allium: 4
+-- BUG version. Sanctioning a client marks them sanctioned but forgets to FREEZE their accounts (the bulk
+-- update is missing), so a sanctioned client's account stays live. The checker finds it: sanction can reach
+-- sanctioned_unfrozen. Fix: freeze every account the client owns, `every a :: frozen(a) = old(...) or owns(c,a)`.
+component Sanctions
+  entity Client
+  entity Account
+  observable state owns(Client, Account) : bool
+  observable state sanctioned(Client) : bool
+  observable state frozen(Account) : bool
+  fault sanctioned_unfrozen(c : Client, a : Account) means sanctioned(c) and owns(c, a) and (not frozen(a))
+  invariant sanctioned_all_frozen means every c : Client :: every a : Account :: (sanctioned(c) and owns(c, a)) implies frozen(a)
+  init (every c : Client :: not sanctioned(c)) and (every a : Account :: not frozen(a))
+  action sanction(c : Client)
+    requires not sanctioned(c)
+    ensures  sanctioned(c)
+  prevent sanctioned_unfrozen by sanctioned_all_frozen
+end

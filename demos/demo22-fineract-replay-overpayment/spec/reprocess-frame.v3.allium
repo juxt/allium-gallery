@@ -1,0 +1,25 @@
+-- allium: 3
+-- Faithful v3 port of reprocess-frame.allium (v4).
+-- The v4 `action reprocess` becomes a v3 `rule Reprocess`. The four observables
+-- become fields on the Loan entity. The v4 increment
+--   schedule_version(l) = old(schedule_version(l)) + 1
+-- becomes the ensures assignment schedule_version = schedule_version + 1: in v3
+-- ensures, the RHS reads the pre-rule value, so there is no `old()` (and v3 has
+-- no `old` keyword). The question this port exists to answer is whether v3's
+-- `plan` still generates the frame obligation ("and no more") that protected
+-- overpaid_credit and principal_owed in v4.
+
+entity Loan {
+    reversal_pending: Boolean
+    schedule_version: Integer
+    overpaid_credit: Decimal
+    principal_owed: Decimal
+}
+
+rule Reprocess {
+    when: Reprocess(loan)
+    requires: loan.reversal_pending
+    ensures:
+        loan.schedule_version = loan.schedule_version + 1
+        loan.reversal_pending = false
+}

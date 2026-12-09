@@ -1,0 +1,11 @@
+-- allium: 4
+-- EXPRESSIVE FEATURE: a component can IMPORT another module's sort and use it in its own signatures.
+-- `assigned(map/Seat, Booking)` ranges over the seat-map's `Seat` — a namespaced sort in a domain
+-- position — so the allocator is written against the shared seat-map, not its own private copy.
+use "seatmap.allium" as map
+component Allocator satisfies (m : map/SeatMap)
+  entity Booking
+  observable state bookable(map/Seat) : bool
+  observable state assigned(map/Seat, Booking) : bool
+  invariant only_bookable means every s : map/Seat :: every b : Booking :: assigned(s, b) implies bookable(s)
+end

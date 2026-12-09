@@ -1,0 +1,20 @@
+-- allium: 4
+-- BUG version. `close_out` marks the set closed but forgets to NET its obligations (the bulk update is
+-- missing), so an obligation stays individually outstanding after close-out — a double claim. The checker
+-- finds it: close_out can reach outstanding_after_closeout. Fix: net every obligation in the set.
+-- ISDA close-out netting. On a counterparty default, every obligation in the defaulting netting set is
+-- terminated and rolled into a single close-out amount. Safety: once a set is closed out, none of its
+-- obligations remains individually outstanding — a stray outstanding obligation is a DOUBLE CLAIM (owed both
+-- in the net figure and on its own).
+component Netting
+  entity Obligation
+  entity NettingSet
+  observable state in_set(Obligation, NettingSet) : bool
+  observable state closed_out(NettingSet) : bool
+  observable state netted(Obligation) : bool
+  fault outstanding_after_closeout(o : Obligation, s : NettingSet) means in_set(o, s) and closed_out(s) and (not netted(o))
+  invariant closeout_nets_all means every o : Obligation :: every s : NettingSet :: (in_set(o, s) and closed_out(s)) implies netted(o)
+  init (every s : NettingSet :: not closed_out(s)) and (every o : Obligation :: not netted(o))
+  action close_out(s : NettingSet) requires not closed_out(s) ensures closed_out(s)
+  prevent outstanding_after_closeout by closeout_nets_all
+end

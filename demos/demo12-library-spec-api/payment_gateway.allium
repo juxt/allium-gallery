@@ -1,0 +1,13 @@
+-- allium: 4
+-- LIBRARY SPEC published by the Payments API team. You import it; you never run their system.
+-- It states the obligation the gateway places on you, one you would not learn from your own tests:
+-- the gateway deduplicates on the idempotency key ALONE. Resubmitting under a key it has already
+-- seen returns the ORIGINAL result and SILENTLY IGNORES a changed amount (no error). So a consumer
+-- must never submit a charge under a key whose amount differs from the amount first seen for that key.
+contract PaymentGateway
+  entity Charge
+  observable state submitted(Charge) : bool
+  observable state amount_matches_key(Charge) : bool
+  -- Obligation ON the consumer (checked behaviourally against the consumer's actions).
+  expects amount_stable_per_key means submitted(c) implies amount_matches_key(c)
+end

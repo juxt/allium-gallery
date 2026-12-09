@@ -1,0 +1,12 @@
+-- allium: 4
+-- Rule: a confirmed booking stays confirmed (confirmation is final). `at previous` reads the value
+-- one step ago. BUG: `reopen` un-confirms, breaking the monotone rule.
+component Box
+  entity Booking
+  observable state confirmed(Booking) : bool
+  invariant once_confirmed means (confirmed(b) at previous) implies confirmed(b)
+  action confirm(b : Booking)
+    ensures confirmed(b)
+  action reopen(b : Booking)
+    ensures not confirmed(b)
+end

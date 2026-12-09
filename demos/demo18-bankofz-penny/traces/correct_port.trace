@@ -1,0 +1,10 @@
+# correct_port: entered = customer intent, reference = mainframe system of record
+# (double-then-truncate), posted = this implementation's stored value.
+period=0 entered=0.25 reference=0.25 posted=0.25
+period=1 entered=0.29 reference=0.28 posted=0.29
+period=2 entered=0.57 reference=0.56 posted=0.57
+period=3 entered=0.58 reference=0.57 posted=0.58
+period=4 entered=1.00 reference=1.00 posted=1.00
+period=5 entered=1.15 reference=1.14 posted=1.15
+period=6 entered=2.03 reference=2.02 posted=2.03
+period=7 entered=19.99 reference=19.98 posted=19.99

@@ -1,0 +1,96 @@
+-- allium: 4
+-- BUGGY VARIANT of Ledger.allium: post_single is missing its `not would_overdraw(...)` guard, so a
+-- single-phase posting can drive a flagged account's debits past its credits. `analyse` refutes
+-- `prevent overdrawn` with a witness account. The logic is identical to Ledger.allium but for that
+-- one deleted guard.
+
+component Ledger
+
+  entity Id
+  entity LedgerId
+
+  entity Account {
+    id              : Id
+    ledger          : LedgerId
+    debits_posted   : Nat
+    credits_posted  : Nat
+    debits_pending  : Nat
+    credits_pending : Nat
+    flags           : set { DebitsMustNotExceedCredits | CreditsMustNotExceedDebits }
+  }
+
+  entity Transfer {
+    id             : Id
+    ledger         : LedgerId
+    debit_account  : Account
+    credit_account : Account
+    amount         : Nat
+    flags          : set { Pending }
+  }
+
+  observable state resolved(Transfer) : bool
+
+  well_formed(t : Transfer) means
+        t.amount > 0
+    and t.debit_account.ledger = t.ledger
+    and t.credit_account.ledger = t.ledger
+    and t.debit_account <> t.credit_account
+
+  would_overdraw(a : Account, amt : Nat) means
+        DebitsMustNotExceedCredits in a.flags
+    and a.debits_pending + a.debits_posted + amt > a.credits_posted
+
+  would_overcredit(a : Account, amt : Nat) means
+        CreditsMustNotExceedDebits in a.flags
+    and a.credits_pending + a.credits_posted + amt > a.debits_posted
+
+  init  every a : Account :: a.debits_posted = 0 and a.credits_posted = 0
+                       and a.debits_pending = 0 and a.credits_pending = 0
+
+  -- single-phase: post immediately. BUG: the `not would_overdraw(...)` guard is removed.
+  action post_single(t : Transfer)
+    requires well_formed(t) and not (Pending in t.flags)
+         and not would_overcredit(t.credit_account, t.amount)
+    ensures  t.debit_account.debits_posted   = old(t.debit_account.debits_posted)   + t.amount
+         and t.credit_account.credits_posted = old(t.credit_account.credits_posted) + t.amount
+
+  -- two-phase step 1: reserve into *_pending
+  action create_pending(t : Transfer)
+    requires well_formed(t) and Pending in t.flags
+         and not would_overdraw(t.debit_account, t.amount)
+         and not would_overcredit(t.credit_account, t.amount)
+    ensures  t.debit_account.debits_pending   = old(t.debit_account.debits_pending)   + t.amount
+         and t.credit_account.credits_pending = old(t.credit_account.credits_pending) + t.amount
+         and resolved(t) = false
+
+  -- two-phase step 2a: post the reservation
+  action post_pending(t : Transfer)
+    requires Pending in t.flags and not resolved(t)
+    ensures  resolved(t) = true
+         and t.debit_account.debits_pending   = old(t.debit_account.debits_pending)   - t.amount
+         and t.debit_account.debits_posted    = old(t.debit_account.debits_posted)    + t.amount
+         and t.credit_account.credits_pending = old(t.credit_account.credits_pending) - t.amount
+         and t.credit_account.credits_posted  = old(t.credit_account.credits_posted)  + t.amount
+
+  -- two-phase step 2b: void the reservation
+  action void_pending(t : Transfer)
+    requires Pending in t.flags and not resolved(t)
+    ensures  resolved(t) = true
+         and t.debit_account.debits_pending   = old(t.debit_account.debits_pending)   - t.amount
+         and t.credit_account.credits_pending = old(t.credit_account.credits_pending) - t.amount
+
+  monitored fault books_dont_balance means
+    sum(a : Account :: a.debits_posted) <> sum(a : Account :: a.credits_posted)
+
+  -- overdraft: a flagged account whose debits (pending + posted) exceed its credits
+  fault overdrawn(a : Account) means
+        DebitsMustNotExceedCredits in a.flags
+    and a.debits_pending + a.debits_posted > a.credits_posted
+  prevent overdrawn
+
+  -- overcredit: the mirror of overdrawn, on the credit side
+  fault overcredited(a : Account) means
+        CreditsMustNotExceedDebits in a.flags
+    and a.credits_pending + a.credits_posted > a.debits_posted
+  prevent overcredited
+end

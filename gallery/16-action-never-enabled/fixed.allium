@@ -1,0 +1,15 @@
+-- allium: 4
+-- FIX: add the `pay` action that establishes `paid`. Now `paid` can become true, so `settle` is
+-- reachable and does real work.
+component Box
+  entity Booking
+  observable state paid(Booking) : bool
+  observable state settled(Booking) : bool
+  init means (not paid(b)) and (not settled(b))
+  invariant paid_before_settle means settled(b) implies paid(b)
+  action pay(b : Booking)
+    ensures paid(b)
+  action settle(b : Booking)
+    requires paid(b)
+    ensures settled(b)
+end

@@ -1,0 +1,6 @@
+-- allium: 4
+-- VARIANT (malformed-type): junk trailing a type annotation — the type does not parse.
+component Box
+  entity Booking
+  observable state seat(Booking) : Number frobnicate
+end

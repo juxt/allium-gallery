@@ -1,0 +1,6 @@
+t=0 entity=P1 drawn=4 limit=5
+t=0 entity=a1 balance=3
+t=0 entity=a2 balance=3
+t=1 entity=P1 drawn=6 limit=5
+t=1 entity=a1 balance=2
+t=1 entity=a2 balance=2

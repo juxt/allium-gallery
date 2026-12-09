@@ -1,0 +1,21 @@
+-- allium: 4
+-- A SECOND-DOMAIN check: capital markets, not banking. A CCP margins each clearing member's exposure against
+-- its posted collateral, and caps the house's TOTAL exposure across all members. The question is whether the
+-- coordination and consistency machinery built on bank accounts carries over to a different domain unchanged.
+-- It does: `margined` is per-member (independent), `within_house` is a shared aggregate (needs coordination) —
+-- the same shape as the shared overdraft (gallery 40), in CCP vocabulary.
+component MarginBook
+  entity Member
+  observable state exposure(Member) : Number
+  observable state collateral(Member) : Number
+  observable state house_exposure : Number
+  given house_limit : Number
+  invariant margined means every m : Member :: exposure(m) <= collateral(m)
+  invariant within_house means house_exposure <= house_limit
+  action trade(m : Member, notional : Number)
+    requires exposure(m) + notional <= collateral(m) and house_exposure + notional <= house_limit
+    ensures  exposure(m) = old(exposure(m)) + notional and house_exposure = old(house_exposure) + notional
+  action post_collateral(m : Member, amount : Number)
+    requires amount >= 0
+    ensures  collateral(m) = old(collateral(m)) + amount
+end

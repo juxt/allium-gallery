@@ -1,0 +1,12 @@
+-- allium: 4
+-- FIX: give the objective a bound — reach a sold-out event within 100 steps.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  invariant within_capacity means sold(e) <= capacity(e)
+  action book(e : Event)
+    requires sold(e) + 1 <= capacity(e)
+    ensures sold(e) = old(sold(e)) + 1
+  objective sell_out within 100 means sold(e) = capacity(e)
+end

@@ -1,0 +1,13 @@
+-- allium: 4
+-- ADVISORY: this component says only what must NOT happen (never oversell). A booking system that
+-- does nothing at all — never sells a seat — satisfies it. The checker nudges you to also say what
+-- the component must ACHIEVE.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  invariant within_capacity means sold(e) <= capacity(e)
+  action book(e : Event)
+    requires sold(e) + 1 <= capacity(e)
+    ensures sold(e) = old(sold(e)) + 1
+end

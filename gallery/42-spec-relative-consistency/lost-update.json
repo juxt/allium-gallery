@@ -1,0 +1,4 @@
+{"init":{"balance(acc1)":"100"},"txns":[
+  {"id":"T1","ops":[{"do":{"action":"credit","args":{"a":"acc1","amount":"50"}}}]},
+  {"id":"T2","ops":[{"do":{"action":"credit","args":{"a":"acc1","amount":"50"}}},{"read":{"key":"balance(acc1)","value":"150"}}]}
+]}

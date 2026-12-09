@@ -1,0 +1,24 @@
+-- allium: 4
+-- BUG version. `spend` guards only its OWN sub-account against the shared cap, so two spends on sibling
+-- sub-accounts can each look fine and yet JOINTLY breach the parent's cap. This is the "different accounts
+-- are not always independent" case: the dependency runs through the shared cap, and the fix (fixed.allium)
+-- makes it visible by reading the sibling too — an ENLARGED FRAME. The bug's small frame (it reads only its
+-- own account) is exactly what makes two sibling spends look independent when they are not.
+--
+-- Two sub-accounts sit under one parent and share a spending cap. Each `spend` should keep the PARENT within
+-- cap, but this version only checks the sub-account it touches.
+component Ledger
+  entity Account
+
+  observable state spent(Account) : Number
+  given sibling(Account) : Account            -- the paired sub-account under the same parent
+
+  -- the two sub-accounts under one parent may not jointly spend more than the cap
+  invariant within_cap means every a : Account :: spent(a) + spent(sibling(a)) <= 100
+
+  init every a : Account :: spent(a) = 0
+
+  action spend(a : Account, amt : Number)
+    requires amt > 0 and spent(a) + amt <= 100
+    ensures  spent(a) = old(spent(a)) + amt
+end

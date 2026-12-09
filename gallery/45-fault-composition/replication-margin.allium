@@ -1,0 +1,18 @@
+-- allium: 4
+-- The composition-site fault, expressed with today's constructs, to show the ratified design (DECISIONS
+-- 2026-09-27) needs no new solver for fault interaction. `in_sync` is a shared redundancy margin; `min_isr` the
+-- floor. Two failure-domain events each draw the margin down by one: losing an availability zone, and taking a
+-- broker out for a rolling upgrade. Each alone respects the floor. Their concurrence, an AZ loss DURING a deploy,
+-- can breach it. This is `within_house` from gallery 40 with in_sync as the aggregate, so the built
+-- invariant-confluence check raises it directly.
+component ReplicationMargin
+  observable state in_sync : Number
+  given min_isr : Number
+  invariant margin means in_sync >= min_isr
+  action lose_az
+    requires in_sync - 1 >= min_isr
+    ensures  in_sync = old(in_sync) - 1
+  action upgrade
+    requires in_sync - 1 >= min_isr
+    ensures  in_sync = old(in_sync) - 1
+end

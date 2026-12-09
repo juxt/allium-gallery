@@ -1,0 +1,19 @@
+-- allium: 4
+-- demo21, the PRECISE rule: every allocation type appears exactly once.
+--   completeness   : every type is covered by some entry   (appears AT LEAST once)
+--   distinct_types : no two entries share a type           (appears AT MOST once)
+-- Together, exactly once. And because entry_type is typed as AllocationType, a null or foreign
+-- value cannot appear at all: the TYPE does what a bolted-on `no_nulls` invariant was trying (and
+-- failing) to do. This is the faithful statement of what Fineract's `size == 12 && distinct` only
+-- approximated. completeness + distinct even pin the count (exactly one entry per type), and the
+-- typing closes the null loophole that let "11 real types + 1 null" slip through Fineract's check.
+
+component AllocationConfig
+  entity AllocationType
+  entity Entry
+  observable state entry_type(Entry) : AllocationType
+
+  invariant completeness means every a : AllocationType :: some e : Entry :: entry_type(e) = a
+  invariant distinct_types means every e1 : Entry :: every e2 : Entry ::
+    (entry_type(e1) = entry_type(e2)) implies (e1 = e2)
+end

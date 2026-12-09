@@ -1,0 +1,59 @@
+-- allium: 4
+-- COMPONENT ONE: the "hold" model, the one with the countdown timer. You pick a seat, it is
+-- reserved for you straight away, and you have a few minutes to pay before it is released. The
+-- seat leaves the pool at HOLD time, before any money changes hands. This is FOUR steps: hold,
+-- confirm (pay), and two ways to give the seat back, cancel and expire.
+use "booking_contract.allium" as venue
+
+component HoldThenConfirm satisfies (v : venue/SeatBooking)
+  entity Event
+  entity Booking
+  entity Customer
+
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+
+  observable state reserved(Booking) : bool
+  observable state paid(Booking) : bool
+  observable state released(Booking) : bool
+  observable state amount(Booking) : Money
+  observable state price(Booking) : Money
+  observable state booked_at(Booking) : Number
+  observable state event_time(Booking) : Number
+
+  observable state seats_held(Customer) : Number
+  observable state hold_limit(Customer) : Number
+
+  invariant capacity_respected    means sold(e) <= capacity(e)
+  invariant sold_never_negative   means sold(e) >= 0
+  invariant paid_needs_seat       means paid(b) implies reserved(b)
+  invariant paid_matches_price    means paid(b) implies amount(b) = price(b)
+  invariant reserved_before_event means reserved(b) implies booked_at(b) <= event_time(b)
+  invariant released_frees_seat   means released(b) implies (not reserved(b))
+  invariant within_hold_limit     means seats_held(c) <= hold_limit(c)
+  invariant seats_held_nonneg     means seats_held(c) >= 0
+
+  -- Step 1: hold the seat now, before payment. Takes a seat from the pool and one from the
+  -- customer's allowance; only for a future event, only if there is room and headroom.
+  action hold(b : Booking, e : Event, c : Customer)
+    requires (not reserved(b)) and (not released(b)) and sold(e) + 1 <= capacity(e)
+         and seats_held(c) + 1 <= hold_limit(c) and booked_at(b) <= event_time(b)
+    ensures reserved(b) and sold(e) = old(sold(e)) + 1 and seats_held(c) = old(seats_held(c)) + 1
+
+  -- Step 2: pay within the window to keep the held seat.
+  action confirm(b : Booking)
+    requires reserved(b) and (not paid(b)) and (not released(b))
+    ensures paid(b) and amount(b) = price(b)
+
+  -- Give a held or confirmed seat back, and refund.
+  action cancel(b : Booking, e : Event, c : Customer)
+    requires reserved(b) and sold(e) >= 1 and seats_held(c) >= 1
+    ensures released(b) and (not reserved(b)) and (not paid(b))
+        and sold(e) = old(sold(e)) - 1 and seats_held(c) = old(seats_held(c)) - 1
+
+  -- The timer runs out on an unpaid hold: give the seat back.
+  action expire(b : Booking, e : Event, c : Customer)
+    requires reserved(b) and (not paid(b)) and sold(e) >= 1 and seats_held(c) >= 1
+    ensures released(b) and (not reserved(b))
+        and sold(e) = old(sold(e)) - 1 and seats_held(c) = old(seats_held(c)) - 1
+end

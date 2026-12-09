@@ -1,0 +1,18 @@
+Kind,Description,Savings (Fineract),Penny (Bank of Z),Ledger (TigerBeetle),Total
+vacuity,"At least one instance must exist and be checked, so an empty population can't pass by default.",5,2,,7
+boundary,"Test the limit itself and one unit either side, accepting the inside value and rejecting the outside one.",5,,,5
+relational,"Check the invariant on every consecutive pair of ordered elements, and across longer runs.",4,,,4
+ordering,"The order is a strict line: one first element, one last, with no gaps or cycles.",2,,,2
+aggregate,The closing total equals the sum of every part across the whole trace.,1,,,1
+cardinality,"Exactly one element is flagged as last; zero flags make the check empty, two contradict.",1,,,1
+differential,"A trace that passes this weaker check while a stronger sibling fails, showing the two are distinct.",1,,,1
+value-class,"Sample each class of input: positive, negative, zero, and values with no exact binary form.",1,2,,3
+mutation,"Perturb the implementation, drift a value or drop a guard, and confirm the test catches it.",3,2,2,7
+precondition,"When a single guard clause is false, the action must be refused.",,,12,12
+postcondition,"Under its guard, the action produces each promised effect, one assertion per clause.",,,13,13
+frame,The action changes only what its postcondition names; every other observable stays untouched.,,,4,4
+resolve-once,A set-once action cannot fire twice on the same subject; the second attempt is refused.,,,2,2
+action,"Under its guard, the action produces its full postcondition, the ordinary success path.",,,4,4
+monitor,"Replaying a recorded execution trace, the forbidden condition never appears on any row.",,,1,1
+safety,The invariant stays true in every reachable state; no sequence of actions can break it.,1,2,2,5
+Total,,24,8,40,72

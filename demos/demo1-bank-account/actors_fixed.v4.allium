@@ -1,0 +1,19 @@
+-- allium: 4
+-- The fix, faithful to BankFixed.tla: check and subtract in ONE atomic step, the single
+-- `CheckAndWithdraw` label. There is no separate `checked` step to go stale, because the balance the
+-- guard tests is the balance the action subtracts from. The lifecycle is on the withdrawal, which runs
+-- once, `fresh -> done`; accounts and actors are free.
+component Bank
+  entity Account
+  entity Withdrawal
+
+  observable state balance(Account) : Number
+  observable state amount(Withdrawal) : Number
+  observable state pc(Withdrawal) : { initial fresh | terminal done }
+
+  invariant no_overdraft means balance(acc) >= 0
+
+  action check_and_withdraw(w : Withdrawal, acc : Account)
+    requires pc(w) = fresh and amount(w) <= balance(acc)
+    ensures pc(w) = done and balance(acc) = old(balance(acc)) - amount(w)
+end

@@ -1,0 +1,22 @@
+-- allium: 3
+-- penny/posting: the record matches what was entered, and the posted amount
+-- matches the record. Two links in a chain that must each hold exactly.
+-- v4 used three observables over Post and two `every p :: ...` invariants;
+-- in v3 the observables become Decimal fields and each universal becomes a
+-- top-level quantified invariant.
+
+entity Post {
+    entered: Decimal
+    reference: Decimal
+    posted: Decimal
+}
+
+invariant RecordMatchesEntered {
+    for p in Posts:
+        p.reference = p.entered
+}
+
+invariant PortMatchesRecord {
+    for p in Posts:
+        p.posted = p.reference
+}

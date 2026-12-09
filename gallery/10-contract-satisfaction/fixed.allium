@@ -1,0 +1,15 @@
+-- allium: 4
+-- FIX: `settle` requires payment first, so every action preserves the venue's obligation. A booking
+-- is paid by `pay`, then settled by `settle` — a complete little lifecycle.
+use "venue.allium" as venue
+component Reseller satisfies (v : venue/Venue)
+  entity Booking
+  observable state settles(Booking) : bool
+  observable state paid(Booking) : bool
+  invariant paid_before_settle means settles(b) implies paid(b)
+  action pay(b : Booking)
+    ensures paid(b)
+  action settle(b : Booking)
+    requires paid(b)
+    ensures settles(b)
+end

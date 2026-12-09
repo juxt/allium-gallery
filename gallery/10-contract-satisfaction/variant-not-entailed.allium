@@ -1,0 +1,11 @@
+-- allium: 4
+-- VARIANT (the "not entailed" reason): example 10's bug is an ACTION that fails to preserve the obligation.
+-- Here the consumer declares NO invariant matching the venue's expectation at all, so its invariants do not
+-- ENTAIL the obligation — a different way to fail the same contract.
+use "venue.allium" as venue
+component Reseller satisfies (v : venue/Venue)
+  entity Booking
+  observable state settles(Booking) : bool
+  observable state paid(Booking) : bool
+  action settle(b : Booking) requires paid(b) ensures settles(b)
+end

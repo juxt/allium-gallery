@@ -1,0 +1,8 @@
+-- allium: 4
+-- The committed version: a guarantee that a cancelled booking is refunded.
+component Box
+  entity Booking
+  observable state cancelled(Booking) : bool
+  observable state refunded(Booking) : bool
+  guarantee refund_on_cancel means cancelled(b) implies refunded(b)
+end

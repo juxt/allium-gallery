@@ -1,0 +1,4 @@
+{ "txns": [
+  { "id": "T1", "ops": [ {"write": {"key": "x", "version": 1}} ] },
+  { "id": "T2", "ops": [ {"read":  {"key": "x", "version": 1}} ] }
+] }

@@ -1,0 +1,11 @@
+-- allium: 4
+-- Rule: an event never sells more seats than it has.
+-- BUG: `book` adds a sale with no capacity check, so `sold` can exceed `capacity`.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  invariant within_capacity means sold(e) <= capacity(e)
+  action book(e : Event)
+    ensures sold(e) = old(sold(e)) + 1
+end

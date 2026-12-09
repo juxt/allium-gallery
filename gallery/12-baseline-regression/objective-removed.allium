@@ -1,0 +1,9 @@
+-- allium: 4
+-- BUG (vs objective-baseline.allium): the sell_out objective was dropped — a liveness promise silently gone.
+component Box
+  entity Event
+  observable state capacity(Event) : Number
+  observable state sold(Event) : Number
+  invariant within means sold(e) <= capacity(e)
+  action book(e : Event) requires sold(e) + 1 <= capacity(e) ensures sold(e) = old(sold(e)) + 1
+end

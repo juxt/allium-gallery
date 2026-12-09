@@ -1,0 +1,23 @@
+-- allium: 4
+-- v2: add a FEE feature. Charge the customer a fee. The engineer posted the debit against the
+-- customer's account and moved on, and forgot the matching credit to the bank's fee-income
+-- account. The transaction no longer balances: money is debited but credited nowhere, so the
+-- ledger's conservation law is broken. It looks fine in isolation and a single-path test passes.
+use "ledger_contract.allium" as ledger
+
+component FeeService satisfies (l : ledger/Ledger)
+  entity Transaction
+  observable state debits(Transaction) : Money
+  observable state credits(Transaction) : Money
+
+  invariant balanced means debits(t) = credits(t)
+
+  action transfer(t : Transaction, amount : Money)
+    requires amount > 0
+    ensures debits(t) = amount and credits(t) = amount
+
+  -- NEW feature: charge a fee. It debits the customer but posts NO contra credit.
+  action charge_fee(t : Transaction, fee : Money)
+    requires fee > 0
+    ensures debits(t) = fee and credits(t) = fee
+end

@@ -1,0 +1,213 @@
+-- allium: 4
+--
+-- transfer.allium
+--
+-- WHAT: XFRFUN, the CICS/DB2 funds-transfer program from the IBM CBSA
+-- (CICS Bank Sample Application). It moves an amount from one account
+-- to another, updating both ACCOUNT rows and writing a PROCTRAN
+-- (processed-transaction) log record, under a single CICS unit of work.
+--
+-- PROVENANCE: distilled from the real IBM CBSA COBOL source
+-- (source/XFRFUN.cbl, ~2070 lines) and its copybooks ACCOUNT.cpy and
+-- PROCTRAN.cpy. Behaviour captured, not the CICS/DB2/abend machinery.
+--
+-- PARTIAL FLOOR. This spec is a floor, not a ceiling: it states what
+-- must hold, and is silent (not permissive) about the rest. NOT covered:
+--   - statement dates (LAST/NEXT-STMT), interest rate / interest accrual
+--   - the "storm drain" / abend-handler program and CICS ABEND machinery
+--   - PROCTRAN description/reference/timestamp field formatting
+--   - the SQL/host-variable plumbing and COMMAREA marshalling
+--
+-- DISCIPLINE NOTE. Invariants below are split into CONSISTENCY checks
+-- (internally-consistent relations that still pass even if the WRONG
+-- amount moved) and VALUE / GROUND-TRUTH checks (that pin the actual
+-- money movement to the requested amount). Every consistency check has
+-- a value check standing next to it.
+
+component FundsTransfer
+  entity Transfer
+
+  -- The requested amount and whether the two legs name the same account.
+  observable state amount(Transfer) : Money
+  observable state same_account(Transfer) : bool
+
+  -- FROM account: available and actual balance, before and after.
+  observable state from_avail_before(Transfer) : Money
+  observable state from_avail_after(Transfer) : Money
+  observable state from_actual_before(Transfer) : Money
+  observable state from_actual_after(Transfer) : Money
+
+  -- TO account: available and actual balance, before and after.
+  observable state to_avail_before(Transfer) : Money
+  observable state to_avail_after(Transfer) : Money
+  observable state to_actual_before(Transfer) : Money
+  observable state to_actual_after(Transfer) : Money
+
+  -- Outcome of this transfer, and whether a PROCTRAN record was written.
+  observable state succeeded(Transfer) : bool
+  observable state proctran_written(Transfer) : bool
+
+  -- Lock ordering. from_key_lower is true when the FROM account key
+  -- (sortcode+number) is strictly lower than the TO account key.
+  -- from_updated_first records which leg the program updated first.
+  observable state from_key_lower(Transfer) : bool
+  observable state from_updated_first(Transfer) : bool
+
+  -- Bounded deadlock retry: how many times this transfer was attempted
+  -- (1 = no retry; DB2 -911 / reason 13172872 triggers rollback+retry).
+  observable state attempts(Transfer) : Money
+
+  ----------------------------------------------------------------------
+  -- 1. CONSERVATION OF MONEY  (VALUE / GROUND-TRUTH)
+  --    On a successful transfer the FROM balance falls by exactly the
+  --    amount and the TO balance rises by exactly the amount. These pin
+  --    the real money movement: they FAIL if the wrong amount moved.
+  --    Source: COMPUTE ... = ... - COMM-AMT (from) / + COMM-AMT (to).
+  ----------------------------------------------------------------------
+  invariant from_avail_decreases_by_amount means every t ::
+    succeeded(t) implies
+      (from_avail_after(t) = from_avail_before(t) - amount(t))
+
+  invariant from_actual_decreases_by_amount means every t ::
+    succeeded(t) implies
+      (from_actual_after(t) = from_actual_before(t) - amount(t))
+
+  invariant to_avail_increases_by_amount means every t ::
+    succeeded(t) implies
+      (to_avail_after(t) = to_avail_before(t) + amount(t))
+
+  invariant to_actual_increases_by_amount means every t ::
+    succeeded(t) implies
+      (to_actual_after(t) = to_actual_before(t) + amount(t))
+
+  ----------------------------------------------------------------------
+  -- 1b. SUM UNCHANGED  (CONSISTENCY)
+  --     The total across both accounts is conserved. This is a
+  --     consistency check: it STILL PASSES if both legs moved the same
+  --     wrong amount. The value invariants above are what pin the
+  --     amount; keep both.
+  ----------------------------------------------------------------------
+  invariant available_sum_conserved means every t ::
+    succeeded(t) implies (
+      (from_avail_after(t) + to_avail_after(t))
+        = (from_avail_before(t) + to_avail_before(t))
+    )
+
+  invariant actual_sum_conserved means every t ::
+    succeeded(t) implies (
+      (from_actual_after(t) + to_actual_after(t))
+        = (from_actual_before(t) + to_actual_before(t))
+    )
+
+  ----------------------------------------------------------------------
+  -- 2. BOTH BALANCES MOVE TOGETHER  (CONSISTENCY, backed by value above)
+  --    Available and actual balance are updated by the same amount on
+  --    each account, so on success they move in step. Consistency: this
+  --    passes even if the shared delta were wrong; the section-1 value
+  --    invariants pin the delta to amount(t).
+  --    Source: both COMPUTE HV-ACCOUNT-AVAIL-BAL and
+  --    HV-ACCOUNT-ACTUAL-BAL use COMM-AMT in each leg.
+  ----------------------------------------------------------------------
+  invariant from_avail_actual_move_together means every t ::
+    succeeded(t) implies (
+      (from_avail_after(t) - from_avail_before(t))
+        = (from_actual_after(t) - from_actual_before(t))
+    )
+
+  invariant to_avail_actual_move_together means every t ::
+    succeeded(t) implies (
+      (to_avail_after(t) - to_avail_before(t))
+        = (to_actual_after(t) - to_actual_before(t))
+    )
+
+  ----------------------------------------------------------------------
+  -- 3. AMOUNT VALIDITY  (VALUE / GROUND-TRUTH)
+  --    A non-positive amount is rejected. Source: IF COMM-AMT <= ZERO
+  --    -> COMM-SUCCESS = 'N', fail code 4, GET-ME-OUT-OF-HERE.
+  ----------------------------------------------------------------------
+  invariant nonpositive_amount_rejected means every t ::
+    succeeded(t) implies (amount(t) > 0)
+
+  ----------------------------------------------------------------------
+  -- 4. SAME-ACCOUNT REJECTED  (VALUE / GROUND-TRUTH)
+  --    Transfer from and to the same account (same number AND sortcode)
+  --    cannot succeed. Source: IF COMM-FACCNO = COMM-TACCNO AND
+  --    COMM-FSCODE = COMM-TSCODE -> ABEND 'SAME'.
+  ----------------------------------------------------------------------
+  invariant same_account_rejected means every t ::
+    succeeded(t) implies (not same_account(t))
+
+  ----------------------------------------------------------------------
+  -- 5. DEADLOCK-AVOIDANCE LOCK ORDERING  (VALUE / GROUND-TRUTH)
+  --    The headline behaviour. The two rows are always updated
+  --    lower-key-first: the FROM leg is updated first if and only if the
+  --    FROM account key is the lower of the two. A consistent global
+  --    order across all transfers is what prevents lock-cycle deadlock.
+  --    Source: IF COMM-FACCNO < COMM-TACCNO update FROM first else TO.
+  ----------------------------------------------------------------------
+  invariant lower_key_updated_first means every t ::
+    from_updated_first(t) = from_key_lower(t)
+
+  ----------------------------------------------------------------------
+  -- 6. ATOMICITY  (VALUE / GROUND-TRUTH + CONSISTENCY)
+  --    The PROCTRAN record is written if and only if the transfer
+  --    succeeded (both account updates committed). A failure on either
+  --    leg rolls back, leaving balances unchanged.
+  --    Source: WRITE-TO-PROCTRAN performed only after both updates
+  --    return COMM-SUCCESS='Y'; SYNCPOINT ROLLBACK on any failure.
+  ----------------------------------------------------------------------
+  invariant proctran_iff_success means every t ::
+    (proctran_written(t) = succeeded(t))
+
+  -- On failure, both balances are left where they started (rollback).
+  invariant from_unchanged_on_failure means every t ::
+    (not succeeded(t)) implies (
+      (from_avail_after(t) = from_avail_before(t))
+      and (from_actual_after(t) = from_actual_before(t))
+    )
+
+  invariant to_unchanged_on_failure means every t ::
+    (not succeeded(t)) implies (
+      (to_avail_after(t) = to_avail_before(t))
+      and (to_actual_after(t) = to_actual_before(t))
+    )
+
+  ----------------------------------------------------------------------
+  -- 7. BOUNDED DEADLOCK RETRY  (VALUE / GROUND-TRUTH)
+  --    On a DB2 deadlock (SQLCODE -911, reason 13172872) the unit of
+  --    work rolls back and retries, at most 6 attempts in total.
+  --    Source: DB2-DEADLOCK-RETRY, IF ... < 6 GO TO UPDATE-ACCOUNT-DB2.
+  ----------------------------------------------------------------------
+  invariant retry_bounded means every t ::
+    (attempts(t) >= 1) and (attempts(t) <= 6)
+end
+
+-- ====================================================================
+-- OPEN QUESTIONS (surfaced during distillation; parked, not resolved)
+-- ====================================================================
+--
+-- OPEN: No overdraft-limit check. XFRFUN never reads
+--   ACCOUNT-OVERDRAFT-LIMIT to gate the debit (the program header even
+--   states "No checking is made on overdraft limits"). So a transfer
+--   can drive the FROM account's available balance below its overdraft
+--   limit, or negative, and still succeed. This spec therefore does NOT
+--   assert a lower bound on from_avail_after. Is unlimited debit the
+--   intended behaviour, or a missing control that belongs upstream?
+--
+-- OPEN: Retry-bound edge. The COBOL guard is IF DB2-DEADLOCK-RETRY < 6
+--   with the counter incremented before the compare, so the retry path
+--   is taken while the counter is below 6. The exact count of ATTEMPTS
+--   at exhaustion (5 vs 6 vs 7) depends on how the initial try and the
+--   final give-up are counted. Modelled here as 1..6 attempts total;
+--   confirm the precise ceiling against the intended SLA.
+--
+-- OPEN: "Both legs succeeded" vs PROCTRAN. Section 6 treats
+--   proctran_written as equivalent to succeeded. In the source a
+--   failure to WRITE PROCTRAN after both account updates is itself an
+--   error path (WTPD010) that rolls back. Confirm that a PROCTRAN write
+--   failure is intended to void the whole transfer (i.e. succeeded is
+--   false), which is what this spec assumes.
+--
+-- OPEN: Actor / trigger. XFRFUN is driven by COMMAREA from a caller
+--   (branch or web channel). The initiating actor and authorisation are
+--   out of scope here; this spec covers the transfer semantics only.

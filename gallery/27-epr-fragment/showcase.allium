@@ -1,0 +1,34 @@
+-- allium: 4
+-- The checker only trusts a relational discharge when the verification condition is in the decidable EPR
+-- fragment. Decidability is a property of the QUANTIFIER-ALTERNATION GRAPH: draw an edge A -> B whenever a
+-- `some y : B` sits under an `every x : A` (or a function A -> B is used). If that graph has a CYCLE, a
+-- solver can't be trusted to answer, so the checker refuses rather than report a maybe-wrong "proved".
+--
+-- This is the consensus spec plus one extra invariant, `every_node_quorumed` (every node belongs to some
+-- quorum). That adds a Node -> Group edge; the intersection axiom already gives Group -> Node; together they
+-- close a cycle Node -> Group -> Node. The checker reports `not-in-epr` and names the cycle. Compare
+-- variant-in-epr.allium, the same spec WITHOUT that invariant — acyclic, and discharged.
+component Consensus
+  entity Node
+  entity Group
+  entity Value
+
+  observable state member(Node, Group) : bool
+  observable state vote(Node, Value) : bool
+  observable state decision(Value) : bool
+
+  axiom intersect means every q1 : Group :: every q2 : Group :: some n : Node :: member(n, q1) and member(n, q2)
+  given chosen_at(g : Group, v : Value) means every n : Node :: member(n, g) implies vote(n, v)
+
+  fault split_decision(v1 : Value, v2 : Value) means decision(v1) and decision(v2) and (not (v1 = v2))
+
+  -- the cycle-closing invariant: every node is in some quorum (Node -> Group)
+  invariant every_node_quorumed means every n : Node :: some g : Group :: member(n, g)
+  invariant single_vote means every n : Node :: every v : Value :: every w : Value :: (vote(n, v) and vote(n, w)) implies v = w
+  invariant decision_backed means every v : Value :: decision(v) implies some g : Group :: chosen_at(g, v)
+
+  action cast_vote(n : Node, v : Value) requires not (some w : Value :: vote(n, w)) ensures vote(n, v)
+  action decide(v : Value, g : Group) requires chosen_at(g, v) ensures decision(v)
+
+  prevent split_decision by single_vote, decision_backed, every_node_quorumed
+end

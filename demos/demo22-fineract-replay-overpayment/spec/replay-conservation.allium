@@ -1,0 +1,27 @@
+-- allium: 4
+--
+-- F-A2 — overpayment conservation under transaction replay.
+--
+-- Fineract reprocesses a loan's whole transaction history after a reversal/backdate. The overpayment
+-- holder used to split a credit transaction (chargeback / credit-balance-refund) is seeded from the loan's
+-- true overpaid balance on every LIVE path, but to ZERO on the replay path
+-- (AbstractLoanRepaymentScheduleTransactionProcessor:172, with a `// TODO: analyze and remove this`), and a
+-- fully-consumed repayment CLOBBERS the running overpaid balance to zero (:254-255). The credit split reads
+-- that holder (:518): principal_created = max(amount - holder, 0). So on replay a chargeback that should be
+-- absorbed by existing overpaid credit instead creates brand-new principal. Replay is not idempotent.
+--
+-- The invariant the live path keeps and the replay path breaks:
+
+component OverpaymentLedger
+  entity Txn
+  observable state amount(Txn)           : Number
+  observable state is_chargeback(Txn)    : bool
+  observable state overpaid_before(Txn)  : Number   -- the loan's TRUE overpaid balance before this txn
+  observable state principal_created(Txn): Number   -- amount the processor allocated to NEW principal
+
+  -- OVERPAYMENT CONSERVATION: a chargeback must consume available overpaid credit before creating new
+  -- principal. With enough credit to cover it, it creates none. (A customer's credit is not silently
+  -- converted into fresh debt.)
+  invariant credit_absorbs_chargeback means every t : Txn ::
+    (is_chargeback(t) and (overpaid_before(t) >= amount(t))) implies (principal_created(t) = 0)
+end

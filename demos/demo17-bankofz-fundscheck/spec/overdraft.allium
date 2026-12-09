@@ -1,0 +1,33 @@
+-- allium: 4
+--
+-- F2 — the overdraft floor, distilled from the four money-moving paths of IBM Bank of Z.
+-- One obligation: a committed debit must not leave available balance below zero.
+--
+-- In the REAL source this guard exists on ONLY ONE of four paths:
+--   payment   CICS DBCRFUN, gated COMM-FACILTYPE = 496   DBCRFUN.cbl:344  -- IF WS-DIFFERENCE < 0 AND COMM-FACILTYPE = 496
+--   teller    CICS DBCRFUN, FACILTYPE <> 496             (no check)
+--   transfer  CICS XFRFUN FROM-leg                        XFRFUN.cbl:986   (unconditional COMPUTE avail = avail - amount)
+--   ims       IMS  IBTRAN withdrawal                       IBTRAN.cbl:341   (unconditional COMPUTE balance = balance - amount)
+--
+-- Note: the floor the payment path enforces is ZERO. ACCOUNT-OVERDRAFT-LIMIT is
+-- read and written but is NOT used in the check (a moderniser would likely "fix"
+-- that and change behaviour). PARTIAL spec: the floor + the value of the movement.
+
+component MoneyDebit
+  entity Debit
+  observable state amount(Debit)       : Money
+  observable state avail_before(Debit) : Money
+  observable state avail_after(Debit)  : Money
+
+  -- VALUE: a committed debit moved exactly the stated amount. This holds on EVERY
+  -- path (the money arithmetic is correct everywhere); it is the floor that differs.
+  invariant debit_applied means every d ::
+    avail_after(d) = avail_before(d) - amount(d)
+
+  -- THE FLOOR: a committed debit must not take available balance below zero.
+  -- `analyse` reports this is NOT entailed by debit_applied: the money-movement
+  -- logic does not imply it, so it must be separately guarded. The real code
+  -- guards it on the payment path only.
+  invariant no_overdraft means every d ::
+    avail_after(d) >= 0
+end

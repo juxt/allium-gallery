@@ -1,0 +1,100 @@
+-- allium: 4
+-- A TigerBeetle-style double-entry ledger: the transfer state machine, the two balance-bound faults
+-- it must prevent, and a conservation monitor. Transcribed from the documented invariants in
+-- ./original.tigerbeetle-invariants.md.
+
+component Ledger
+
+  entity Id
+  entity LedgerId
+
+  entity Account {
+    id              : Id
+    ledger          : LedgerId
+    debits_posted   : Nat          -- cumulative posted debits
+    credits_posted  : Nat          -- cumulative posted credits
+    debits_pending  : Nat          -- reserved by pending transfers, not yet posted
+    credits_pending : Nat
+    flags           : set { DebitsMustNotExceedCredits | CreditsMustNotExceedDebits }
+  }
+
+  entity Transfer {
+    id             : Id
+    ledger         : LedgerId
+    debit_account  : Account
+    credit_account : Account
+    amount         : Nat
+    flags          : set { Pending }            -- Pending = two-phase; otherwise single-phase
+  }
+
+  -- resolve-once flag: a pending transfer is posted or voided at most once
+  observable state resolved(Transfer) : bool
+
+  well_formed(t : Transfer) means
+        t.amount > 0
+    and t.debit_account.ledger = t.ledger
+    and t.credit_account.ledger = t.ledger
+    and t.debit_account <> t.credit_account
+
+  would_overdraw(a : Account, amt : Nat) means
+        DebitsMustNotExceedCredits in a.flags
+    and a.debits_pending + a.debits_posted + amt > a.credits_posted
+
+  would_overcredit(a : Account, amt : Nat) means
+        CreditsMustNotExceedDebits in a.flags
+    and a.credits_pending + a.credits_posted + amt > a.debits_posted
+
+  init  every a : Account :: a.debits_posted = 0 and a.credits_posted = 0
+                       and a.debits_pending = 0 and a.credits_pending = 0
+
+  -- single-phase: post immediately
+  action post_single(t : Transfer)
+    requires well_formed(t) and not (Pending in t.flags)
+         and not would_overdraw(t.debit_account, t.amount)
+         and not would_overcredit(t.credit_account, t.amount)
+    ensures  t.debit_account.debits_posted   = old(t.debit_account.debits_posted)   + t.amount
+         and t.credit_account.credits_posted = old(t.credit_account.credits_posted) + t.amount
+
+  -- two-phase step 1: reserve into *_pending
+  action create_pending(t : Transfer)
+    requires well_formed(t) and Pending in t.flags
+         and not would_overdraw(t.debit_account, t.amount)
+         and not would_overcredit(t.credit_account, t.amount)
+    ensures  t.debit_account.debits_pending   = old(t.debit_account.debits_pending)   + t.amount
+         and t.credit_account.credits_pending = old(t.credit_account.credits_pending) + t.amount
+         and resolved(t) = false
+
+  -- two-phase step 2a: post the reservation
+  action post_pending(t : Transfer)
+    requires Pending in t.flags and not resolved(t)
+    ensures  resolved(t) = true
+         and t.debit_account.debits_pending   = old(t.debit_account.debits_pending)   - t.amount
+         and t.debit_account.debits_posted    = old(t.debit_account.debits_posted)    + t.amount
+         and t.credit_account.credits_pending = old(t.credit_account.credits_pending) - t.amount
+         and t.credit_account.credits_posted  = old(t.credit_account.credits_posted)  + t.amount
+
+  -- two-phase step 2b: void the reservation
+  action void_pending(t : Transfer)
+    requires Pending in t.flags and not resolved(t)
+    ensures  resolved(t) = true
+         and t.debit_account.debits_pending   = old(t.debit_account.debits_pending)   - t.amount
+         and t.credit_account.credits_pending = old(t.credit_account.credits_pending) - t.amount
+
+  -- conservation, checked on the running system: total debits equal total credits (Jepsen's bank test)
+  monitored fault books_dont_balance means
+    sum(a : Account :: a.debits_posted) <> sum(a : Account :: a.credits_posted)
+
+  -- overdraft: a flagged account whose debits (pending + posted) exceed its credits
+  fault overdrawn(a : Account) means
+        DebitsMustNotExceedCredits in a.flags
+    and a.debits_pending + a.debits_posted > a.credits_posted
+  -- Only post_single and create_pending raise debits, and both guard with `not would_overdraw`;
+  -- post_pending conserves the debit total and void_pending lowers it, so overdrawn is unreachable.
+  prevent overdrawn
+
+  -- overcredit: the mirror of overdrawn, on the credit side
+  fault overcredited(a : Account) means
+        CreditsMustNotExceedDebits in a.flags
+    and a.credits_pending + a.credits_posted > a.debits_posted
+  prevent overcredited
+end

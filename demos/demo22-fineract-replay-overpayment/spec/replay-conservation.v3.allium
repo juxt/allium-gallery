@@ -1,0 +1,20 @@
+-- allium: 3
+-- replay-conservation: when a chargeback lands and the account was already
+-- overpaid by at least the charged amount, the existing credit absorbs it and
+-- no new principal is created.
+-- v4 used four observables over Txn and one `every t : Txn :: (...) implies (...)`
+-- invariant. In v3 the observables become fields and the universal becomes a
+-- top-level quantified invariant, keeping the same implication shape as v4.
+
+entity Txn {
+    amount: Decimal
+    is_chargeback: Boolean
+    overpaid_before: Decimal
+    principal_created: Decimal
+}
+
+invariant CreditAbsorbsChargeback {
+    for t in Txns:
+        (t.is_chargeback and t.overpaid_before >= t.amount)
+            implies t.principal_created = 0
+}

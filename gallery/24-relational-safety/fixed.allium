@@ -1,0 +1,13 @@
+-- allium: 4
+-- FIX: `enter` requires the section to be empty first. The two-entity invariant is now preserved by every
+-- action — the checker discharges it (it holds for every pair of processes in every reachable state).
+component Lock
+  entity Proc
+  observable state cs(Proc) : bool
+  invariant mutual_exclusion means every i : Proc :: every j : Proc :: (cs(i) and cs(j)) implies i = j
+  action enter(p : Proc)
+    requires every q : Proc :: not cs(q)
+    ensures cs(p)
+  action leave(p : Proc)
+    ensures not cs(p)
+end

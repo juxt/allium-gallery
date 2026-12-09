@@ -1,0 +1,13 @@
+-- allium: 4
+-- Mutual exclusion is a RELATIONAL safety property: it relates two entities (no two processes hold the
+-- critical section at once). BUG: `enter` takes the section with no check that it's free, so two processes
+-- can both be in it.
+component Lock
+  entity Proc
+  observable state cs(Proc) : bool
+  invariant mutual_exclusion means every i : Proc :: every j : Proc :: (cs(i) and cs(j)) implies i = j
+  action enter(p : Proc)
+    ensures cs(p)
+  action leave(p : Proc)
+    ensures not cs(p)
+end

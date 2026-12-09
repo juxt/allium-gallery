@@ -1,0 +1,8 @@
+-- allium: 4
+-- Every action is a commutative increment on a shared counter, so any order of the same operations reaches the
+-- same total. `allium analyse` proves it: schedule-independent, safe to replicate/reorder/parallelise.
+component Tally
+  observable state total : Number
+  action credit ensures total = old(total) + 1
+  action credit_ten ensures total = old(total) + 10
+end

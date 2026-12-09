@@ -1,0 +1,28 @@
+-- allium: 4
+-- Are two accounts always independent? Not when they are sub-accounts of the same parent, and the parent has
+-- one overdraft limit shared across them. THAT is the coupling — and it is structural, carried by parent(),
+-- not by the fact that draw takes an Account.
+--
+-- The link is `drawn(parent(a))`: every draw against account `a` moves its PARENT's running total. Two draws on
+-- DIFFERENT accounts that happen to share a parent both read that parent's headroom and both consume it, so the
+-- merge can breach `within_limit` even though each draw alone respects it. Their OWN balances (`solvent`) are
+-- untouched by each other, so for that invariant the same two draws are safe.
+--
+-- `allium analyse` decides both, and gives the SAME operation two answers depending on the invariant:
+--   draw ∥ draw  vs within_limit  -> COORDINATION REQUIRED   (siblings share the parent's headroom)
+--   draw ∥ draw  vs solvent       -> I-CONFLUENT             (each touches only its own balance)
+component OverdraftPool
+  entity Account
+  entity Parent
+  given parent(Account) : Parent
+  given limit(Parent) : Number
+  observable state drawn(Parent) : Number
+  observable state balance(Account) : Number
+  invariant within_limit means every p : Parent :: drawn(p) <= limit(p)
+  invariant solvent means every a : Account :: balance(a) >= 0
+  action draw(a : Account)
+    requires drawn(parent(a)) + 1 <= limit(parent(a)) and balance(a) >= 1
+    ensures  drawn(parent(a)) = old(drawn(parent(a))) + 1 and balance(a) = old(balance(a)) - 1
+  action deposit(a : Account)
+    ensures  drawn(parent(a)) = old(drawn(parent(a))) - 1 and balance(a) = old(balance(a)) + 1
+end

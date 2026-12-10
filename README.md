@@ -1,6 +1,8 @@
 # Allium gallery
 
-Worked examples of [Allium](https://allium-lang.org/) specifications written in the version 4 syntax.
+Worked examples of [Allium](https://allium-lang.org/) specifications written in the provisional version 4 syntax.
+
+**Version 4 is not finalised.** Its syntax and semantics are still being designed and nothing here is ratified, so keywords, constructs and diagnostics may change or be removed. This repo collects many examples to find the warts and rough edges in the language before it settles. Read each spec as a probe of the design, not as a reference for how Allium will look.
 
 `gallery/` is a teaching set, one directory per kind of issue the checker finds or feature the language offers. Most directories hold a `bug.allium` and a `fixed.allium`, so you can see each flag and how to clear it. Start at `00-first-spec` and run `gallery/check.sh` to see every verdict at once. `gallery/README.md` describes the layout.
 
